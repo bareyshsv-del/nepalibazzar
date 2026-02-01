@@ -1,0 +1,224 @@
+# =============================================================================
+# FLUTTER APPS
+# =============================================================================
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+build/
+.pub/
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.config.dart
+*.config.g.dart
+
+# Coverage
+coverage/
+.nyc_output/
+
+# IDE specific Flutter files
+.fvm/
+.fvm/flutter_sdk
+
+# =============================================================================
+# GO BACKEND
+# =============================================================================
+
+# Go build artifacts
+/backend/bin/
+/backend/server
+/backend/*.o
+/backend/*.a
+/backend/*.so
+/backend/.DS_Store
+
+# Go vendor and dependencies
+/backend/vendor/
+/backend/go.sum
+
+# Go test coverage
+*.out
+*.cover
+profile.out
+
+# =============================================================================
+# DATABASE & ENVIRONMENT
+# =============================================================================
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Firebase
+firebase-debug.log
+.firebaserc
+serviceAccountKey.json
+*.service-account-key.json
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# =============================================================================
+# IDE & EDITOR
+# =============================================================================
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+*.apk
+
+# Xcode
+.DS_Store
+.xcodeproj/
+.xcworkspace/
+xcuserdata/
+DerivedData/
+
+# Visual Studio Code specific
+.vscode/launch.json
+.vscode/settings.json
+.vscode/extensions.json
+
+# =============================================================================
+# BUILD & OUTPUT
+# =============================================================================
+
+# Build directories
+dist/
+build/
+out/
+bin/
+
+# Web build
+/frontend/*/build/web/
+/frontend/*/.dart_tool/
+
+# Node modules (if any JS tools used)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# =============================================================================
+# OS SPECIFIC
+# =============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+*.lnk
+desktop.ini
+
+# Linux
+.Trash-*
+
+# =============================================================================
+# LOGS & TEMPORARY FILES
+# =============================================================================
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*~
+.~*
+
+# =============================================================================
+# PROJECT SPECIFIC
+# =============================================================================
+
+# Firebase emulator data
+firebase-debug.log
+firestore-debug.log
+database-debug.log
+ui-debug.log
+*.log
+
+# Docker
+.dockerignore
+
+# Generated API docs
+/docs/generated/
+
+# Cache files
+.cache/
+*.cache
+
+# Private keys & secrets
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+
+# =============================================================================
+# PLATFORM SPECIFIC
+# =============================================================================
+
+# iOS specific
+ios/.symlinks/
+ios/.generated/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/Generated.xcconfig
+ios/Flutter/ephemeralDirectory/
+ios/Flutter/app.flx
+ios/Flutter/app.zip
+ios/Flutter/flutter_assets/
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/local.properties
+ios/Flutter/.last_build_id
+ios/Pods/
+ios/Podfile.lock
+ios/Runner.xcworkspace/
+
+# Android specific
+android/.gradle/
+android/.idea/
+android/gradle.properties
+android/gradle/
+android/local.properties
+android/build/
+*.apk
+*.aab
+.android/
+.gradle/
+
+# Web specific
+.dart_tool/
+.packages
+pubspec.lock
+
+# =============================================================================
+# GIT
+# =============================================================================
+
+# .gitignore itself
+!.gitignore

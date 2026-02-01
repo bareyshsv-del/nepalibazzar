@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ==================== ADMIN ACCESS ====================
+    // Admins can read/write everything
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // ==================== USERS ====================
+    match /users/{userId} {
+      // Users can read/write their own profile
+      // Admins can read/write anyone
+      allow read, write: if isOwner(userId) || isAdmin();
+      allow create: if isNewUser(userId);
+    }
+
+    // ==================== PRODUCTS ====================
+    match /products/{productId} {
+      // Everyone can read published products
+      allow read: if request.auth != null;
+      // Sellers can write only their own products
+      // Admins can write any product
+      allow write: if isAdmin() || 
+                      (isSeller() && isSellerProduct(productId));
+    }
+
+    // ==================== SHOPS ====================
+    match /shops/{shopId} {
+      // Everyone can read
+      allow read: if request.auth != null;
+      // Sellers can write only their own shop
+      // Admins can write any shop
+      allow write: if isAdmin() || 
+                      (isSeller() && isSellerShop(shopId));
+    }
+
+    // ==================== ORDERS ====================
+    match /orders/{orderId} {
+      // Buyers can read only their own orders
+      // Sellers can read orders for their products
+      // Admins can read all orders
+      allow read: if isAdmin() || 
+                     isBuyer(orderId) || 
+                     isSellerOfOrder(orderId);
+      // Buyers can create and update their own orders
+      // Admins can update any order
+      allow create: if isBuyer() && incomingBuyerId() == request.auth.uid;
+      allow update: if isAdmin() || 
+                       (isBuyer() && isBuyerOrder(orderId));
+    }
+
+    // ==================== CATEGORIES ====================
+    match /categories/{categoryId} {
+      // Everyone can read categories
+      allow read: if request.auth != null;
+      // Only admins can write categories
+      allow write: if isAdmin();
+    }
+
+    // ==================== CRAFTSMEN ====================
+    match /craftsmen/{craftsmanId} {
+      // Everyone can read craftsmen
+      allow read: if request.auth != null;
+      // Only admins can write craftsmen
+      allow write: if isAdmin();
+    }
+
+    // ==================== COMPANIES ====================
+    match /companies/{companyId} {
+      // Everyone can read companies
+      allow read: if request.auth != null;
+      // Only admins can write companies
+      allow write: if isAdmin();
+    }
+
+    // ==================== REVIEWS (optional) ====================
+    match /reviews/{reviewId} {
+      // Everyone can read reviews
+      allow read: if request.auth != null;
+      // Buyers can create reviews for products they purchased
+      // Admins can manage reviews
+      allow create: if isBuyer();
+      allow update, delete: if isAdmin() || 
+                               request.auth.uid == resource.data.buyerId;
+    }
+
+    // ==================== CART (optional) ====================
+    match /carts/{userId}/{items=**} {
+      // Users can read/write their own cart
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    // ==================== FAVORITES (optional) ====================
+    match /favorites/{userId}/{products=**} {
+      // Users can read/write their own favorites
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+  }
+
+  // ==================== HELPER FUNCTIONS ====================
+
+  function isAdmin() {
+    return request.auth != null && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+  }
+
+  function isSeller() {
+    return request.auth != null && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'seller';
+  }
+
+  function isBuyer() {
+    return request.auth != null && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'buyer';
+  }
+
+  function isOwner(userId) {
+    return request.auth != null && request.auth.uid == userId;
+  }
+
+  function isNewUser(userId) {
+    return request.auth != null && request.auth.uid == userId;
+  }
+
+  function isSellerProduct(productId) {
+    let product = get(/databases/$(database)/documents/products/$(productId)).data;
+    return product.sellerId == request.auth.uid;
+  }
+
+  function isSellerShop(shopId) {
+    let shop = get(/databases/$(database)/documents/shops/$(shopId)).data;
+    return shop.sellerId == request.auth.uid;
+  }
+
+  function isBuyer(orderId) {
+    let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+    return order.buyerId == request.auth.uid;
+  }
+
+  function isBuyerOrder(orderId) {
+    let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+    return order.buyerId == request.auth.uid;
+  }
+
+  function isSellerOfOrder(orderId) {
+    let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+    return order.sellerId == request.auth.uid;
+  }
+
+  function incomingBuyerId() {
+    return request.resource.data.buyerId;
+  }
+}

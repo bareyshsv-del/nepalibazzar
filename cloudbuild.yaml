@@ -1,0 +1,78 @@
+steps:
+  # Build backend Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-backend'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/nepalibazzar-yorleek-api:$SHORT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/nepalibazzar-yorleek-api:latest'
+      - '-f'
+      - 'backend/Dockerfile'
+      - 'backend/'
+
+  # Push backend image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-backend'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/nepalibazzar-yorleek-api:$SHORT_SHA'
+
+  # Deploy backend to Cloud Run
+  - name: 'gcr.io/cloud-builders/run'
+    id: 'deploy-backend'
+    args:
+      - 'deploy'
+      - 'nepalibazzar-yorleek-api'
+      - '--image=gcr.io/$PROJECT_ID/nepalibazzar-yorleek-api:$SHORT_SHA'
+      - '--region=asia-south1'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--memory=512Mi'
+      - '--cpu=1'
+      - '--timeout=60'
+      - '--max-instances=10'
+      - '--set-env-vars=ENVIRONMENT=production'
+      - '--set-secrets=DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest'
+
+  # Build Flutter web app
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-flutter'
+    args:
+      - 'run'
+      - '--rm'
+      - '-v'
+      - '/workspace:/workspace'
+      - '-w'
+      - '/workspace/frontend/admin_app'
+      - 'google/dart:latest'
+      - 'bash'
+      - '-c'
+      - 'dart pub get && dart run build_runner build'
+
+  # Deploy frontend to Cloud Storage
+  - name: 'gcr.io/cloud-builders/gke-deploy'
+    id: 'deploy-frontend'
+    args:
+      - 'run'
+      - 'flutter'
+      - 'build'
+      - 'web'
+      - '--release'
+
+  # Upload Flutter web build to GCS
+  - name: 'gcr.io/cloud-builders/gsutil'
+    id: 'upload-frontend'
+    args:
+      - '-m'
+      - 'cp'
+      - '-r'
+      - 'frontend/admin_app/build/web/*'
+      - 'gs://$PROJECT_ID-admin-app/'
+
+images:
+  - 'gcr.io/$PROJECT_ID/nepalibazzar-yorleek-api:$SHORT_SHA'
+  - 'gcr.io/$PROJECT_ID/nepalibazzar-yorleek-api:latest'
+
+timeout: '3600s'

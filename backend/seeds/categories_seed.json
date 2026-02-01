@@ -1,0 +1,752 @@
+{
+  "version": "1.0.0",
+  "description": "Nepali Bazzar Category Seed Data - Handmade & Heritage Products",
+  "createdAt": "2026-01-31",
+  "categories": [
+    {
+      "name": "Textiles & Wearables",
+      "slug": "textiles-wearables",
+      "level": 1,
+      "displayOrder": 1,
+      "description": "Traditional and contemporary Nepali textiles, shawls, and clothing",
+      "icon": "shopping_bag",
+      "children": [
+        {
+          "name": "Shawls & Wraps",
+          "slug": "shawls-wraps",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Handwoven shawls including pashmina, merino, and traditional designs",
+          "icon": "clothes",
+          "children": [
+            {
+              "name": "Pashmina Shawls",
+              "slug": "pashmina-shawls",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Pure and blended pashmina shawls with intricate embroidery"
+            },
+            {
+              "name": "Dhaka Shawls",
+              "slug": "dhaka-shawls",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Traditional Nepali dhaka fabric shawls with geometric patterns"
+            },
+            {
+              "name": "Merino & Wool",
+              "slug": "merino-wool",
+              "level": 3,
+              "displayOrder": 3,
+              "description": "Warm wool and merino wraps for everyday wear"
+            }
+          ]
+        },
+        {
+          "name": "Traditional Dress",
+          "slug": "traditional-dress",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Ethnic Nepali clothing and ceremonial wear",
+          "icon": "woman",
+          "children": [
+            {
+              "name": "Sarees",
+              "slug": "sarees",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional and contemporary sarees"
+            },
+            {
+              "name": "Cholis & Blouses",
+              "slug": "cholis-blouses",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Embroidered cholis and traditional blouses"
+            },
+            {
+              "name": "Men's Traditional",
+              "slug": "mens-traditional",
+              "level": 3,
+              "displayOrder": 3,
+              "description": "Daura, suruwal, and other men's traditional attire"
+            }
+          ]
+        },
+        {
+          "name": "Scarves & Stoles",
+          "slug": "scarves-stoles",
+          "level": 2,
+          "displayOrder": 3,
+          "description": "Lightweight scarves and decorative stoles",
+          "icon": "checkroom",
+          "children": [
+            {
+              "name": "Silk Scarves",
+              "slug": "silk-scarves",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Hand-painted and printed silk scarves"
+            },
+            {
+              "name": "Cotton Scarves",
+              "slug": "cotton-scarves",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Lightweight cotton scarves for all seasons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Handicrafts & Art",
+      "slug": "handicrafts-art",
+      "level": 1,
+      "displayOrder": 2,
+      "description": "Handmade crafts, traditional art, and decorative pieces",
+      "icon": "palette",
+      "children": [
+        {
+          "name": "Wood Carving",
+          "slug": "wood-carving",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Traditional wood carvings and wooden art pieces",
+          "icon": "construction",
+          "children": [
+            {
+              "name": "Decorative Panels",
+              "slug": "decorative-panels",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Hand-carved wooden wall panels and door frames"
+            },
+            {
+              "name": "Wooden Masks",
+              "slug": "wooden-masks",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Traditional masks used in dance and ceremonial events"
+            },
+            {
+              "name": "Furniture & Decor",
+              "slug": "wood-furniture-decor",
+              "level": 3,
+              "displayOrder": 3,
+              "description": "Carved wooden furniture and decorative items"
+            }
+          ]
+        },
+        {
+          "name": "Metalwork",
+          "slug": "metalwork",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Copper, brass, and silver metalwork pieces",
+          "icon": "auto_awesome",
+          "children": [
+            {
+              "name": "Brass & Copper",
+              "slug": "brass-copper",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Handcrafted brass and copper vessels and decorations"
+            },
+            {
+              "name": "Silver Jewelry",
+              "slug": "silver-jewelry",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Traditional and contemporary silver jewelry"
+            },
+            {
+              "name": "Ritual Objects",
+              "slug": "ritual-objects",
+              "level": 3,
+              "displayOrder": 3,
+              "description": "Ceremonial objects including bells, singing bowls, and ritual vessels"
+            }
+          ]
+        },
+        {
+          "name": "Pottery & Ceramics",
+          "slug": "pottery-ceramics",
+          "level": 2,
+          "displayOrder": 3,
+          "description": "Handmade pottery and ceramic ware",
+          "icon": "emoji_objects",
+          "children": [
+            {
+              "name": "Functional Pottery",
+              "slug": "functional-pottery",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Bowls, cups, and functional ceramicware"
+            },
+            {
+              "name": "Decorative Ceramics",
+              "slug": "decorative-ceramics",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Artistic ceramic pieces and sculptures"
+            }
+          ]
+        },
+        {
+          "name": "Painting & Art",
+          "slug": "painting-art",
+          "level": 2,
+          "displayOrder": 4,
+          "description": "Thangka paintings, traditional art, and original artworks",
+          "icon": "art_track",
+          "children": [
+            {
+              "name": "Thangka Paintings",
+              "slug": "thangka-paintings",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional Buddhist religious paintings on canvas or silk"
+            },
+            {
+              "name": "Contemporary Art",
+              "slug": "contemporary-art",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Modern paintings and mixed media artwork"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Home Decor & Furnishings",
+      "slug": "home-decor-furnishings",
+      "level": 1,
+      "displayOrder": 3,
+      "description": "Handcrafted home decoration and furnishing items",
+      "icon": "home",
+      "children": [
+        {
+          "name": "Wall Hangings",
+          "slug": "wall-hangings",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Tapestries, woven hangings, and wall art",
+          "icon": "wallpaper",
+          "children": [
+            {
+              "name": "Woven Tapestries",
+              "slug": "woven-tapestries",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Hand-loomed tapestries and wall textiles"
+            },
+            {
+              "name": "Mandala Hangings",
+              "slug": "mandala-hangings",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Mandala designs in various materials and styles"
+            }
+          ]
+        },
+        {
+          "name": "Rugs & Carpets",
+          "slug": "rugs-carpets",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Hand-knotted and woven carpets",
+          "icon": "layers",
+          "children": [
+            {
+              "name": "Hand-Knotted Carpets",
+              "slug": "hand-knotted-carpets",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional hand-knotted wool and silk carpets"
+            },
+            {
+              "name": "Woven Rugs",
+              "slug": "woven-rugs",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Flat-woven rugs with traditional patterns"
+            }
+          ]
+        },
+        {
+          "name": "Cushions & Bedding",
+          "slug": "cushions-bedding",
+          "level": 2,
+          "displayOrder": 3,
+          "description": "Handmade cushions, pillows, and bedding",
+          "icon": "bed",
+          "children": [
+            {
+              "name": "Embroidered Cushions",
+              "slug": "embroidered-cushions",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Hand-embroidered cushion covers"
+            },
+            {
+              "name": "Quilted Bedding",
+              "slug": "quilted-bedding",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Traditional quilted blankets and bedspreads"
+            }
+          ]
+        },
+        {
+          "name": "Lighting",
+          "slug": "lighting",
+          "level": 2,
+          "displayOrder": 4,
+          "description": "Handcrafted lamps and lighting fixtures",
+          "icon": "light",
+          "children": [
+            {
+              "name": "Paper Lanterns",
+              "slug": "paper-lanterns",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Decorative handmade paper lanterns"
+            },
+            {
+              "name": "Metal Lamps",
+              "slug": "metal-lamps",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Brass and copper lamps with traditional designs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jewelry & Accessories",
+      "slug": "jewelry-accessories",
+      "level": 1,
+      "displayOrder": 4,
+      "description": "Handmade jewelry and fashion accessories",
+      "icon": "diamond",
+      "children": [
+        {
+          "name": "Silver Jewelry",
+          "slug": "silver-jewelry-cat",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Traditional and contemporary silver pieces",
+          "icon": "diamond",
+          "children": [
+            {
+              "name": "Necklaces & Pendants",
+              "slug": "necklaces-pendants",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Silver necklaces with traditional motifs"
+            },
+            {
+              "name": "Rings & Bangles",
+              "slug": "rings-bangles",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Rings, bangles, and wrist ornaments"
+            },
+            {
+              "name": "Earrings",
+              "slug": "earrings",
+              "level": 3,
+              "displayOrder": 3,
+              "description": "Traditional and modern earring designs"
+            }
+          ]
+        },
+        {
+          "name": "Beaded Jewelry",
+          "slug": "beaded-jewelry",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Jewelry made with semi-precious and glass beads",
+          "icon": "bubble_chart",
+          "children": [
+            {
+              "name": "Beaded Necklaces",
+              "slug": "beaded-necklaces",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Colorful beaded necklaces and strands"
+            },
+            {
+              "name": "Beaded Bracelets",
+              "slug": "beaded-bracelets",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Beaded bracelets with various stone combinations"
+            }
+          ]
+        },
+        {
+          "name": "Fashion Accessories",
+          "slug": "fashion-accessories",
+          "level": 2,
+          "displayOrder": 3,
+          "description": "Bags, belts, and other fashion items",
+          "icon": "backpack",
+          "children": [
+            {
+              "name": "Handwoven Bags",
+              "slug": "handwoven-bags",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional handwoven bags and purses"
+            },
+            {
+              "name": "Embroidered Accessories",
+              "slug": "embroidered-accessories",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Belts, pouches, and embroidered accessories"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Food & Spices",
+      "slug": "food-spices",
+      "level": 1,
+      "displayOrder": 5,
+      "description": "Traditional Nepali food products and spice blends",
+      "icon": "restaurant",
+      "children": [
+        {
+          "name": "Spice Blends",
+          "slug": "spice-blends",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Traditional Nepali spice mixtures and seasonings",
+          "icon": "local_florist",
+          "children": [
+            {
+              "name": "Masalas",
+              "slug": "masalas",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional curry and cooking masala blends"
+            },
+            {
+              "name": "Pure Spices",
+              "slug": "pure-spices",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Individual pure spices like turmeric, cardamom, and cumin"
+            }
+          ]
+        },
+        {
+          "name": "Grains & Lentils",
+          "slug": "grains-lentils",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Traditional grains and pulses",
+          "icon": "grain",
+          "children": [
+            {
+              "name": "Lentils & Beans",
+              "slug": "lentils-beans",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Various dals and beans for traditional cooking"
+            },
+            {
+              "name": "Grains & Flour",
+              "slug": "grains-flour",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Millet, buckwheat, and other traditional grains"
+            }
+          ]
+        },
+        {
+          "name": "Prepared Foods",
+          "slug": "prepared-foods",
+          "level": 2,
+          "displayOrder": 3,
+          "description": "Handmade and traditionally prepared food products",
+          "icon": "cake",
+          "children": [
+            {
+              "name": "Snacks & Sweets",
+              "slug": "snacks-sweets",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional sweets and savory snacks"
+            },
+            {
+              "name": "Oils & Pastes",
+              "slug": "oils-pastes",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Sesame oils, nut pastes, and condiments"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Books & Manuscripts",
+      "slug": "books-manuscripts",
+      "level": 1,
+      "displayOrder": 6,
+      "description": "Traditional and contemporary books, manuscripts, and educational materials",
+      "icon": "library_books",
+      "children": [
+        {
+          "name": "Traditional Books",
+          "slug": "traditional-books",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Traditional Nepali and Sanskrit texts",
+          "icon": "book",
+          "children": [
+            {
+              "name": "Religious Texts",
+              "slug": "religious-texts",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Buddhist and Hindu religious manuscripts and printed texts"
+            },
+            {
+              "name": "Poetry & Literature",
+              "slug": "poetry-literature",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Traditional Nepali poetry and literary works"
+            }
+          ]
+        },
+        {
+          "name": "Art Books",
+          "slug": "art-books",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Books on traditional crafts, art, and techniques",
+          "icon": "auto_stories",
+          "children": [
+            {
+              "name": "Craft Guides",
+              "slug": "craft-guides",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Instructional books on traditional crafts and techniques"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beauty & Wellness",
+      "slug": "beauty-wellness",
+      "level": 1,
+      "displayOrder": 7,
+      "description": "Natural beauty products and wellness items",
+      "icon": "spa",
+      "children": [
+        {
+          "name": "Natural Skincare",
+          "slug": "natural-skincare",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Herbal and natural skincare products",
+          "icon": "favorite",
+          "children": [
+            {
+              "name": "Oils & Balms",
+              "slug": "oils-balms",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional herbal oils and balms"
+            },
+            {
+              "name": "Face & Body",
+              "slug": "face-body",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Natural soaps, masks, and body care"
+            }
+          ]
+        },
+        {
+          "name": "Ayurvedic Products",
+          "slug": "ayurvedic-products",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Traditional Ayurvedic wellness products",
+          "icon": "healing",
+          "children": [
+            {
+              "name": "Herbal Supplements",
+              "slug": "herbal-supplements",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Ayurvedic herbs and herbal supplements"
+            },
+            {
+              "name": "Wellness Teas",
+              "slug": "wellness-teas",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Herbal tea blends for wellness"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Instruments & Music",
+      "slug": "instruments-music",
+      "level": 1,
+      "displayOrder": 8,
+      "description": "Traditional musical instruments and music-related items",
+      "icon": "music_note",
+      "children": [
+        {
+          "name": "String Instruments",
+          "slug": "string-instruments",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Traditional stringed instruments like sarod and sitar",
+          "icon": "queue_music",
+          "children": [
+            {
+              "name": "Sarangi",
+              "slug": "sarangi",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional bowed string instrument"
+            },
+            {
+              "name": "Sitars & Tambouras",
+              "slug": "sitars-tambouras",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Various sitar and tamboura variations"
+            }
+          ]
+        },
+        {
+          "name": "Wind Instruments",
+          "slug": "wind-instruments",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Traditional wind instruments",
+          "icon": "wind_power",
+          "children": [
+            {
+              "name": "Flutes",
+              "slug": "flutes",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Bamboo flutes and traditional flutes"
+            },
+            {
+              "name": "Singing Bowls",
+              "slug": "singing-bowls",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Brass and bronze singing bowls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Toys & Games",
+      "slug": "toys-games",
+      "level": 1,
+      "displayOrder": 9,
+      "description": "Traditional handmade toys and games",
+      "icon": "toys",
+      "children": [
+        {
+          "name": "Wooden Toys",
+          "slug": "wooden-toys",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Hand-carved wooden toys and figurines",
+          "icon": "emoji_objects",
+          "children": [
+            {
+              "name": "Animal Figurines",
+              "slug": "animal-figurines",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Carved wooden animals and figures"
+            },
+            {
+              "name": "Educational Toys",
+              "slug": "educational-toys",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Wooden puzzles and learning toys"
+            }
+          ]
+        },
+        {
+          "name": "Traditional Games",
+          "slug": "traditional-games",
+          "level": 2,
+          "displayOrder": 2,
+          "description": "Board games and traditional games",
+          "icon": "sports_esports",
+          "children": [
+            {
+              "name": "Board Games",
+              "slug": "board-games",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Traditional board games and card games"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Plants & Seeds",
+      "slug": "plants-seeds",
+      "level": 1,
+      "displayOrder": 10,
+      "description": "Plants, seeds, and botanical items",
+      "icon": "local_florist",
+      "children": [
+        {
+          "name": "Medicinal Plants",
+          "slug": "medicinal-plants",
+          "level": 2,
+          "displayOrder": 1,
+          "description": "Traditional medicinal herbs and plants",
+          "icon": "grass",
+          "children": [
+            {
+              "name": "Dried Herbs",
+              "slug": "dried-herbs",
+              "level": 3,
+              "displayOrder": 1,
+              "description": "Dried medicinal herbs and botanical materials"
+            },
+            {
+              "name": "Seeds & Roots",
+              "slug": "seeds-roots",
+              "level": 3,
+              "displayOrder": 2,
+              "description": "Seeds and roots for medicinal use"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
