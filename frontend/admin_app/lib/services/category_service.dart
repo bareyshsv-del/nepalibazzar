@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/category_model.dart';
+import 'admin_auth_service.dart';
 
 /// Category service for API communication
 class CategoryService {
@@ -165,6 +166,19 @@ class CategoryService {
       throw Exception('Error fetching category impact: ${e.message}');
     }
   }
+
+  /// Delete a category (admin only)
+  Future<void> deleteCategory(String categoryId) async {
+    try {
+      final response = await _dio.delete('/admin/categories/$categoryId');
+
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        throw Exception('Failed to delete category');
+      }
+    } on DioException catch (e) {
+      throw Exception('Error deleting category: ${e.message}');
+    }
+  }
 }
 
 // ============================================================================
@@ -172,25 +186,22 @@ class CategoryService {
 // ============================================================================
 
 /// Provider for category service
-final categoryServiceProvider = Provider<CategoryService>((ref) {
-  final dio = ref.watch(dioProvider).asData?.value;
-  if (dio == null) {
-    throw Exception('Dio client not available');
-  }
+final categoryServiceProvider = FutureProvider<CategoryService>((ref) async {
+  final dio = await ref.watch(dioProvider.future);
   return CategoryService(dio);
 });
 
 /// Provider for the full category tree (public)
 final categoryTreeProvider =
     FutureProvider<List<CategoryHierarchyNode>>((ref) async {
-  final service = ref.watch(categoryServiceProvider);
+  final service = await ref.watch(categoryServiceProvider.future);
   return service.getCategoryTree();
 });
 
 /// Provider for admin category tree (protected)
 final adminCategoryTreeProvider =
     FutureProvider<List<CategoryHierarchyNode>>((ref) async {
-  final service = ref.watch(categoryServiceProvider);
+  final service = await ref.watch(categoryServiceProvider.future);
   return service.getAdminCategoryTree();
 });
 

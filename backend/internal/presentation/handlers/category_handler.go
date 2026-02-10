@@ -1,10 +1,15 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
 
-	"nepalibazzar/internal/application"
-	"nepalibazzar/internal/domain"
+	"nepalibazzar-yorleek/internal/application"
+	"nepalibazzar-yorleek/internal/domain"
 
 	"github.com/gin-gonic/gin"
 )
@@ -54,6 +59,7 @@ type CategoryResponse struct {
 	DisplayOrder     int     `json:"display_order"`
 	Description      *string `json:"description"`
 	IconName         *string `json:"icon_name"`
+	ImageURL         *string `json:"image_url"`
 	CreatedAt        string  `json:"created_at"`
 	UpdatedAt        string  `json:"updated_at"`
 }
@@ -68,6 +74,7 @@ type CategoryHierarchyResponse struct {
 	DisplayOrder int                          `json:"display_order"`
 	Description  *string                      `json:"description"`
 	IconName     *string                      `json:"icon_name"`
+	ImageURL     *string                      `json:"image_url"`
 	FullPath     string                       `json:"full_path"`
 	Depth        int                          `json:"depth"`
 	Children     []*CategoryHierarchyResponse `json:"children"`
@@ -143,6 +150,61 @@ func (h *CategoryHandler) GetCategoryTree(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses)
+}
+
+// GetCategoriesFlat handles GET /api/v1/admin/categories/list/all
+// @Summary Get all categories as a flat list
+// @Success 200 {array} CategoryResponse
+// @Failure 500 {object} ErrorResponse
+func (h *CategoryHandler) GetCategoriesFlat(c *gin.Context) {
+	categories, err := h.categoryService.GetAllCategories(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	responses := make([]*CategoryResponse, len(categories))
+	for i, cat := range categories {
+		responses[i] = categoryToResponse(cat)
+	}
+
+	c.JSON(http.StatusOK, responses)
+}
+
+// GetCategory handles GET /api/v1/admin/categories/:id
+// @Summary Get a single category by ID
+// @Success 200 {object} CategoryResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+func (h *CategoryHandler) GetCategory(c *gin.Context) {
+	categoryID := c.Param("id")
+	if categoryID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Category ID is required"})
+		return
+	}
+
+	category, err := h.categoryService.GetCategoryByID(c.Request.Context(), categoryID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Category not found"})
+		return
+	}
+
+	response := &CategoryResponse{
+		ID:               category.ID,
+		Name:             category.Name,
+		Slug:             category.Slug,
+		ParentCategoryID: category.ParentCategoryID,
+		Level:            category.Level,
+		IsActive:         category.IsActive,
+		DisplayOrder:     category.DisplayOrder,
+		Description:      category.Description,
+		IconName:         category.IconName,
+		ImageURL:         category.ImageURL,
+		CreatedAt:        category.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:        category.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 // UpdateCategory handles PUT /api/v1/admin/categories/:id
@@ -230,18 +292,23 @@ func (h *CategoryHandler) ReorderCategories(c *gin.Context) {
 	}
 
 	categoryID := c.Param("id")
-	order := c.Query("order")
+	orderStr := c.Query("order")
 
 	var displayOrder int
-	if _, err := c.Cookie("order"); err != nil {
+	if orderStr == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "order parameter required"})
 		return
 	}
 
-	// Parse order (simplified - use actual parsing)
-	// displayOrder = parseIntFromString(order)
+	// Parse order to int
+	_, err := fmt.Sscanf(orderStr, "%d", &displayOrder)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order value"})
+		return
+	}
 
-	err := h.categoryService.ReorderCategories(c.Request.Context(), categoryID, displayOrder, adminUserID)
+	// Call service to reorder
+	err = h.categoryService.ReorderCategories(c.Request.Context(), categoryID, displayOrder, adminUserID)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -313,6 +380,7 @@ func hierarchyNodeToResponse(node *domain.CategoryHierarchyNode) *CategoryHierar
 		DisplayOrder: node.DisplayOrder,
 		Description:  node.Description,
 		IconName:     node.IconName,
+		ImageURL:     node.ImageURL,
 		FullPath:     node.FullPath,
 		Depth:        node.Depth,
 		CreatedAt:    node.CreatedAt.Format("2006-01-02T15:04:05Z"),
@@ -327,4 +395,112 @@ func hierarchyNodeToResponse(node *domain.CategoryHierarchyNode) *CategoryHierar
 	}
 
 	return response
+}
+
+// UploadCategoryImage handles category image uploads
+func (h *CategoryHandler) UploadCategoryImage(c *gin.Context) {
+	categoryID := c.Param("id")
+	if categoryID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Category ID is required"})
+		return
+	}
+
+	// Get the file from multipart form
+	file, err := c.FormFile("image")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Image file is required"})
+		return
+	}
+
+	// Validate file type
+	allowedTypes := map[string]bool{
+		"image/jpeg": true,
+		"image/png":  true,
+		"image/gif":  true,
+		"image/webp": true,
+	}
+
+	if !allowedTypes[file.Header.Get("Content-Type")] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid image format. Allowed: JPEG, PNG, GIF, WebP"})
+		return
+	}
+
+	// Validate file size (max 5MB)
+	if file.Size > 5*1024*1024 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Image size must be less than 5MB"})
+		return
+	}
+
+	// Save the file
+	uploadDir := "./uploads/categories"
+	// Extract just the filename (remove any path components)
+	baseFilename := file.Filename
+	if idx := strings.LastIndex(baseFilename, "\\"); idx != -1 {
+		baseFilename = baseFilename[idx+1:]
+	}
+	if idx := strings.LastIndex(baseFilename, "/"); idx != -1 {
+		baseFilename = baseFilename[idx+1:]
+	}
+	// Generate a unique filename with category ID and timestamp
+	timestamp := time.Now().UnixNano() / 1000000 // milliseconds
+	filename := fmt.Sprintf("%s_%d_%s", categoryID, timestamp, baseFilename)
+
+	// Use absolute path for file operations on Windows
+	absUploadDir, err := filepath.Abs(uploadDir)
+	if err != nil {
+		fmt.Printf("Error getting absolute path: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process upload directory"})
+		return
+	}
+
+	filePath := filepath.Join(absUploadDir, filename)
+
+	// Ensure directory exists
+	if err := createDirIfNotExists(absUploadDir); err != nil {
+		fmt.Printf("Error creating upload directory: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create upload directory"})
+		return
+	}
+
+	// Save file to disk
+	if err := c.SaveUploadedFile(file, filePath); err != nil {
+		fmt.Printf("Error saving file to %s: %v\n", filePath, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload image"})
+		return
+	}
+
+	fmt.Printf("✅ File saved successfully to: %s\n", filePath)
+
+	// Update category with image URL
+	imageURL := fmt.Sprintf("/uploads/categories/%s", filename)
+	fmt.Printf("📸 Updating category %s with image URL: %s\n", categoryID, imageURL)
+	updatedCategory, err := h.categoryService.UpdateCategoryImage(c.Request.Context(), categoryID, imageURL)
+	if err != nil {
+		// Delete the file if database update fails
+		deleteFile(filePath)
+		fmt.Printf("❌ Error updating category: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to update category: %v", err)})
+		return
+	}
+
+	fmt.Printf("✅ Category updated successfully. Image URL in DB: %v\n", updatedCategory.ImageURL)
+	// Return success response
+	c.JSON(http.StatusOK, gin.H{
+		"message":   "Image uploaded successfully",
+		"image_url": imageURL,
+		"category":  updatedCategory,
+	})
+}
+
+// Helper function to create directory if it doesn't exist
+func createDirIfNotExists(dir string) error {
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		return os.MkdirAll(dir, 0755)
+	}
+	return nil
+}
+
+// Helper function to delete a file
+func deleteFile(filepath string) error {
+	return os.Remove(filepath)
 }

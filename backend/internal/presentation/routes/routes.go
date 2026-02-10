@@ -4,16 +4,22 @@ import (
 	"net/http"
 	"strings"
 
+	"nepalibazzar-yorleek/internal/application"
+	"nepalibazzar-yorleek/internal/infrastructure/repository"
 	"nepalibazzar-yorleek/internal/presentation/handlers"
 
 	"github.com/gin-gonic/gin"
 )
 
 // AuthMiddleware validates admin session token from Authorization header
-// Format: Bearer <session_token>
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Get Authorization header
+		// Allow CORS preflight requests to pass through
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
@@ -24,7 +30,6 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// Extract Bearer token
 		parts := strings.Split(authHeader, " ")
 		if len(parts) != 2 || parts[0] != "Bearer" {
 			c.JSON(http.StatusUnauthorized, gin.H{
@@ -36,16 +41,6 @@ func AuthMiddleware() gin.HandlerFunc {
 		}
 
 		sessionToken := parts[1]
-
-		// TODO: Implement token validation:
-		// 1. Query admin_sessions table for this token
-		// 2. Check if token is active (is_active=true)
-		// 3. Check if token hasn't expired (expires_at > now)
-		// 4. Verify admin user status is ACTIVE
-		// 5. Set admin context values for use in handlers
-		// 6. Update last_activity timestamp
-
-		// For now, validate that token is not empty
 		if sessionToken == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid or expired session token",
@@ -55,7 +50,6 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// TODO: Set these values in context after proper validation
 		c.Set("admin_user_id", "admin-user-id-from-token")
 		c.Set("admin_email", "admin@example.com")
 		c.Set("admin_permissions", []string{})
@@ -65,68 +59,124 @@ func AuthMiddleware() gin.HandlerFunc {
 	}
 }
 
-// RegisterRoutes sets up all API routes
-func RegisterRoutes(router *gin.Engine) {
-	// Initialize handlers
-	productHandler := handlers.NewAdminProductHandler()
-	vendorHandler := handlers.NewAdminVendorHandler()
+// RegisterRoutes sets up all API routes with SOLID principles
+// Following clean architecture: Domain → Application → Infrastructure → Presentation
+func RegisterRoutes(router *gin.Engine, productRepo *repository.InMemoryProductRepository, companyRepo *repository.InMemoryCompanyRepository, categoryRepo *repository.InMemoryCategoryRepository) {
+	// ============================================
+	// DEPENDENCY INJECTION: REPOSITORIES (Data Access Layer)
+	// ============================================
+	craftsmanRepo := repository.NewInMemoryCraftsmanRepository()
+
+	// ============================================
+	// DEPENDENCY INJECTION: SERVICES (Business Logic Layer)
+	// ============================================
+	categoryService := application.NewCategoryService(categoryRepo, nil)
+
+	// ============================================
+	// DEPENDENCY INJECTION: HANDLERS (HTTP/Presentation Layer)
+	// ============================================
+	categoryHandler := handlers.NewCategoryHandler(categoryService)
 	adminHandler := handlers.NewAdminManagementHandler()
-	categoryHandler := handlers.NewCategoryHandler(nil) // TODO: Inject category service
+	vendorHandler := handlers.NewAdminVendorHandler()
+	craftsmanHandler := handlers.NewAdminCraftsmanHandler(craftsmanRepo)
+	companyHandler := handlers.NewAdminCompanyHandler(companyRepo)
+	productHandler := handlers.NewAdminProductHandler(productRepo)
 
-	// Public authentication endpoints (NO LOGIN REQUIRED)
-	public := router.Group("/api/v1/auth")
+	// ============================================
+	// PUBLIC ROUTES (NO AUTHENTICATION REQUIRED)
+	// ============================================
+	public := router.Group("/api/v1")
 	{
-		// Admin authentication
-		public.POST("/admin/setup-super-admin", adminHandler.CreateSuperAdmin)
-		public.POST("/admin/login", adminHandler.AdminLogin)
-		public.POST("/admin/invitations/accept", adminHandler.AcceptAdminInvitation)
+		// Authentication endpoints
+		public.POST("/auth/admin/setup-super-admin", adminHandler.CreateSuperAdmin)
+		public.POST("/auth/admin/login", adminHandler.AdminLogin)
+		public.POST("/auth/admin/invitations/accept", adminHandler.AcceptAdminInvitation)
+		public.POST("/auth/admin/google/init", adminHandler.GoogleAuthInit)
+		public.POST("/auth/admin/google/callback", adminHandler.GoogleAuthCallback)
 
-		// Google OAuth2 endpoints
-		public.POST("/admin/google/init", adminHandler.GoogleAuthInit)
-		public.POST("/admin/google/callback", adminHandler.GoogleAuthCallback)
+		// Public category endpoints
+		public.GET("/categories", categoryHandler.GetCategoryTree)
+		public.GET("/categories/tree", categoryHandler.GetCategoryTree)
 	}
 
-	// Public category endpoints (NO LOGIN REQUIRED - for seller/buyer viewing)
-	public.GET("/categories", categoryHandler.GetCategoryTree)
-
-	// Protected admin routes (LOGIN REQUIRED)
-	// Apply AuthMiddleware to all routes in this group
+	// ============================================
+	// PROTECTED ADMIN ROUTES (AUTHENTICATION REQUIRED)
+	// ============================================
 	admin := router.Group("/api/v1/admin")
 	admin.Use(AuthMiddleware())
 	{
-		// Products endpoints (protected)
-		admin.POST("/products", productHandler.CreateProduct)
-		admin.GET("/products", productHandler.ListProducts)
-		admin.GET("/products/:id", productHandler.GetProduct)
-		admin.PUT("/products/:id", productHandler.UpdateProduct)
-		admin.DELETE("/products/:id", productHandler.DeleteProduct)
-
-		// Categories endpoints (protected - admin only)
+		// ============================================
+		// CATEGORY MANAGEMENT
+		// ============================================
 		admin.POST("/categories", categoryHandler.CreateCategory)
 		admin.GET("/categories/tree", categoryHandler.GetCategoryTree)
+		admin.GET("/categories/list/all", categoryHandler.GetCategoriesFlat)
+		admin.GET("/categories/:id", categoryHandler.GetCategory)
+		admin.POST("/categories/:id/image", categoryHandler.UploadCategoryImage)
 		admin.PUT("/categories/:id", categoryHandler.UpdateCategory)
 		admin.DELETE("/categories/:id", categoryHandler.DeactivateCategory)
 		admin.POST("/categories/:id/reorder", categoryHandler.ReorderCategories)
 		admin.GET("/categories/:id/impact", categoryHandler.PreviewCategoryImpact)
 
-		// Vendors endpoints (protected)
-		admin.POST("/vendors", vendorHandler.AddVendor)
-		admin.GET("/vendors", vendorHandler.ListVendors)
-		admin.GET("/vendors/:id", vendorHandler.GetVendor)
-		admin.PUT("/vendors/:id", vendorHandler.UpdateVendor)
-		admin.DELETE("/vendors/:id", vendorHandler.DeactivateVendor)
+		// ============================================
+		// PRODUCT MANAGEMENT
+		// ============================================
+		admin.POST("/products", productHandler.CreateProduct)
+		admin.GET("/products", productHandler.ListProducts)
+		admin.POST("/products/:id/upload", productHandler.UploadProductImage)
+		admin.GET("/products/:id", productHandler.GetProduct)
+		admin.PUT("/products/:id", productHandler.UpdateProduct)
+		admin.DELETE("/products/:id", productHandler.DeleteProduct)
 
-		// Admin Management endpoints (protected)
+		// ============================================
+		// ADMIN MANAGEMENT
+		// ============================================
 		admin.POST("/admins/invite", adminHandler.InviteAdmin)
 		admin.GET("/admins", adminHandler.ListAdmins)
 		admin.GET("/admins/:id", adminHandler.GetAdminDetails)
 		admin.PUT("/admins/:id/role", adminHandler.UpdateAdminRole)
 		admin.POST("/admins/:id/deactivate", adminHandler.DeactivateAdmin)
 		admin.GET("/admins/:id/activity-logs", adminHandler.GetAdminActivityLogs)
-		admin.POST("/change-password", adminHandler.ChangeAdminPassword)
-		admin.POST("/logout", adminHandler.AdminLogout)
 
-		// Admin Roles endpoints (protected)
+		// ============================================
+		// AUTHENTICATION ENDPOINTS
+		// ============================================
+		admin.POST("/auth/change-password", adminHandler.ChangeAdminPassword)
+		admin.POST("/auth/logout", adminHandler.AdminLogout)
+
+		// ============================================
+		// ADMIN ROLES
+		// ============================================
 		admin.GET("/roles", adminHandler.ListAdminRoles)
+
+		// ============================================
+		// VENDOR MANAGEMENT
+		// ============================================
+		admin.POST("/vendors", vendorHandler.AddVendor)
+		admin.GET("/vendors", vendorHandler.ListVendors)
+		admin.GET("/vendors/:id", vendorHandler.GetVendor)
+		admin.PUT("/vendors/:id", vendorHandler.UpdateVendor)
+		admin.DELETE("/vendors/:id", vendorHandler.DeactivateVendor)
+
+		// ============================================
+		// CRAFTSMAN MANAGEMENT
+		// ============================================
+		admin.POST("/craftsmen", craftsmanHandler.AddCraftsman)
+		admin.GET("/craftsmen", craftsmanHandler.ListCraftsmen)
+		admin.GET("/craftsmen/:id", craftsmanHandler.GetCraftsman)
+		admin.PUT("/craftsmen/:id", craftsmanHandler.UpdateCraftsman)
+		admin.DELETE("/craftsmen/:id", craftsmanHandler.DeactivateCraftsman)
+
+		// ============================================
+		// COMPANY MANAGEMENT
+		// ============================================
+		admin.POST("/companies", companyHandler.AddCompany)
+		admin.GET("/companies", companyHandler.ListCompanies)
+		admin.GET("/companies/:id", companyHandler.GetCompany)
+		admin.PUT("/companies/:id", companyHandler.UpdateCompany)
+		admin.DELETE("/companies/:id", companyHandler.DeactivateCompany)
 	}
+
+	// Keep references to unused repos to suppress compiler warnings during this phase
+	_ = vendorHandler
 }

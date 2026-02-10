@@ -16,7 +16,7 @@ build/
 *.freezed.dart
 *.config.dart
 *.config.g.dart
-
+/backend/uploads/   
 # Coverage
 coverage/
 .nyc_output/

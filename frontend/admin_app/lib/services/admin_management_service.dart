@@ -11,7 +11,7 @@ class AdminManagementService {
   /// Get all admin roles
   Future<List<AdminRole>> getAdminRoles() async {
     try {
-      final response = await _dio.get('/api/v1/admin/roles');
+      final response = await _dio.get('/admin/roles');
       final roles = (response.data['roles'] as List?)
               ?.map((json) => AdminRole.fromJson(json as Map<String, dynamic>))
               .toList() ??
@@ -36,7 +36,7 @@ class AdminManagementService {
       );
 
       final response = await _dio.post(
-        '/api/v1/admin/admins/invite',
+        '/admin/admins/invite',
         data: request.toJson(),
       );
 
@@ -53,7 +53,7 @@ class AdminManagementService {
   }) async {
     try {
       final response = await _dio.get(
-        '/api/v1/admin/admins',
+        '/admin/admins',
         queryParameters: {
           'limit': limit,
           'offset': offset,
@@ -73,7 +73,7 @@ class AdminManagementService {
   /// Get admin details
   Future<AdminUser> getAdminDetails(String adminId) async {
     try {
-      final response = await _dio.get('/api/v1/admin/admins/$adminId');
+      final response = await _dio.get('/admin/admins/$adminId');
       return AdminUser.fromJson(response.data);
     } on DioException catch (e) {
       throw _handleError(e);
@@ -88,7 +88,7 @@ class AdminManagementService {
     try {
       final request = UpdateAdminRoleRequest(roleId: roleId);
       final response = await _dio.put(
-        '/api/v1/admin/admins/$adminId/role',
+        '/admin/admins/$adminId/role',
         data: request.toJson(),
       );
       return AdminUser.fromJson(response.data);
@@ -104,7 +104,7 @@ class AdminManagementService {
   }) async {
     try {
       await _dio.post(
-        '/api/v1/admin/admins/$adminId/deactivate',
+        '/admin/admins/$adminId/deactivate',
         data: {'reason': reason},
       );
     } on DioException catch (e) {
@@ -120,7 +120,7 @@ class AdminManagementService {
   }) async {
     try {
       final response = await _dio.get(
-        '/api/v1/admin/admins/$adminId/activity-logs',
+        '/admin/admins/$adminId/activity-logs',
         queryParameters: {
           'limit': limit,
           'offset': offset,

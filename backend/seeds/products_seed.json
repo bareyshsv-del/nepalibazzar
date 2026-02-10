@@ -1,0 +1,199 @@
+{
+  "version": "1.0.0",
+  "description": "Nepali Bazzar Product Seed Data",
+  "createdAt": "2026-02-02T00:00:00Z",
+  "products": [
+    {
+      "title": "Handwoven Pashmina Shawl",
+      "description": "Authentic handwoven pashmina shawl crafted using traditional looms and natural vegetable dyes. Each piece takes weeks to complete with hand-stitched embroidery patterns. Perfect for formal occasions or as a collectible piece.",
+      "basePriceUSD": 65.00,
+      "quantityAvailable": 45,
+      "tags": [
+        "handwoven",
+        "pashmina",
+        "luxury",
+        "traditional"
+      ],
+      "keywords": [
+        "shawl",
+        "pashmina",
+        "nepali",
+        "craft",
+        "embroidery"
+      ],
+      "isActive": true,
+      "displayOrder": 10,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 0.5,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_1/photo_0.jpg"
+    },
+    {
+      "title": "Traditional Dhaka Hat",
+      "description": "Classic Nepali Dhaka fabric hat, hand-stitched with traditional geometric patterns. Made from pure cotton with colorful dyed threads. Comfortable fit for all head sizes.",
+      "basePriceUSD": 20.00,
+      "quantityAvailable": 120,
+      "tags": [
+        "hat",
+        "dhaka",
+        "traditional",
+        "cotton"
+      ],
+      "keywords": [
+        "dhaka",
+        "hat",
+        "nepali",
+        "traditional",
+        "headwear"
+      ],
+      "isActive": true,
+      "displayOrder": 11,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 0.2,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_2/photo_0.jpg"
+    },
+    {
+      "title": "Natural Wool Carpet",
+      "description": "Handknotted wool carpet with intricate traditional designs. Made from 100% natural sheep wool, naturally dyed with plant-based colors. Adds warmth and elegance to any room.",
+      "basePriceUSD": 120.00,
+      "quantityAvailable": 12,
+      "tags": [
+        "carpet",
+        "wool",
+        "handmade",
+        "luxury"
+      ],
+      "keywords": [
+        "carpet",
+        "wool",
+        "nepali",
+        "handknot",
+        "traditional"
+      ],
+      "isActive": true,
+      "displayOrder": 12,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 2.5,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_3/photo_0.jpg"
+    },
+    {
+      "title": "Copper Engraved Bowl Set",
+      "description": "Set of 3 traditional copper bowls with intricate hand-engraved designs. Each bowl is individually crafted and polished to a beautiful shine. Perfect for serving or as decorative pieces.",
+      "basePriceUSD": 50.00,
+      "quantityAvailable": 35,
+      "tags": [
+        "copper",
+        "engraved",
+        "dinnerware",
+        "traditional"
+      ],
+      "keywords": [
+        "copper",
+        "bowl",
+        "engraving",
+        "nepali",
+        "craft"
+      ],
+      "isActive": true,
+      "displayOrder": 13,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 1.8,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_4/photo_0.jpg"
+    },
+    {
+      "title": "Silk Thread Embroidered Pillow",
+      "description": "Decorative pillow cover with silk thread embroidery featuring traditional Nepali motifs. Soft cotton base with intricate needlework. Insert not included.",
+      "basePriceUSD": 30.00,
+      "quantityAvailable": 67,
+      "tags": [
+        "pillow",
+        "embroidery",
+        "silk",
+        "home-decor"
+      ],
+      "keywords": [
+        "pillow",
+        "embroidery",
+        "silk",
+        "nepali",
+        "home"
+      ],
+      "isActive": true,
+      "displayOrder": 14,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 0.4,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_5/photo_0.jpg"
+    },
+    {
+      "title": "Natural Indigo Dyed Scarf",
+      "description": "Pure cotton scarf dyed naturally with indigo. Hand-dyed using traditional methods to achieve unique color variations. Soft and versatile for any season.",
+      "basePriceUSD": 15.00,
+      "quantityAvailable": 156,
+      "tags": [
+        "scarf",
+        "indigo",
+        "natural-dye",
+        "cotton"
+      ],
+      "keywords": [
+        "scarf",
+        "indigo",
+        "nepali",
+        "natural",
+        "dyed"
+      ],
+      "isActive": true,
+      "displayOrder": 15,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 0.3,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_6/photo_0.jpg"
+    },
+    {
+      "title": "Wooden Mask Sculpture",
+      "description": "Hand-carved wooden mask featuring traditional Nepali design. Made from local wood with natural finish. Each mask is unique with slight variations in carving details.",
+      "basePriceUSD": 35.00,
+      "quantityAvailable": 28,
+      "tags": [
+        "mask",
+        "wood",
+        "sculpture",
+        "art"
+      ],
+      "keywords": [
+        "mask",
+        "wooden",
+        "nepali",
+        "craft",
+        "sculpture"
+      ],
+      "isActive": true,
+      "displayOrder": 16,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 0.6,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_7/photo_0.jpg"
+    },
+    {
+      "title": "Beaded Necklace Set",
+      "description": "Set of 2 necklaces made with semi-precious stones and traditional beads. Each piece is strung on sturdy wire with secure clasps. Makes a perfect gift set.",
+      "basePriceUSD": 25.00,
+      "quantityAvailable": 89,
+      "tags": [
+        "jewelry",
+        "necklace",
+        "beads",
+        "semi-precious"
+      ],
+      "keywords": [
+        "necklace",
+        "beaded",
+        "nepali",
+        "jewelry",
+        "craft"
+      ],
+      "isActive": true,
+      "displayOrder": 17,
+      "minimumOrderQty": 1,
+      "shippingWeightKg": 0.15,
+      "mainPhotoUrl": "https://storage.googleapis.com/nepalibazzar-yorleek-dev.appspot.com/products/prod_8/photo_0.jpg"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../models/vendor_model.dart';
 import '../pages/admin_login_page.dart';
 import '../pages/setup_super_admin_page.dart';
 import '../pages/accept_invitation_page.dart';
@@ -9,7 +10,10 @@ import '../pages/admin_management_page.dart';
 import '../pages/products_list_page.dart';
 import '../pages/product_create_edit_page.dart';
 import '../pages/categories_page.dart';
+import '../pages/category_create_edit_page.dart';
 import '../pages/vendor_management_page.dart';
+import '../pages/vendor_create_edit_page.dart';
+import '../pages/vendor_view_page.dart';
 import '../services/admin_auth_service.dart';
 
 // ============================================================================
@@ -195,11 +199,86 @@ GoRouter createAdminRouter() {
         },
       ),
 
+      GoRoute(
+        path: '/admin/categories/new',
+        name: 'category-create',
+        builder: (context, state) => const CategoryCreateEditPage(),
+        redirect: (context, state) async {
+          return await _checkAdminAuth(state, context);
+        },
+      ),
+
+      GoRoute(
+        path: '/admin/categories/:id/edit',
+        name: 'category-edit',
+        builder: (context, state) {
+          final categoryId = state.pathParameters['id'];
+          return CategoryCreateEditPage(categoryId: categoryId);
+        },
+        redirect: (context, state) async {
+          return await _checkAdminAuth(state, context);
+        },
+      ),
+
+      GoRoute(
+        path: '/admin/categories/:id',
+        name: 'category-edit-direct',
+        builder: (context, state) {
+          final categoryId = state.pathParameters['id'];
+          return CategoryCreateEditPage(categoryId: categoryId);
+        },
+        redirect: (context, state) async {
+          return await _checkAdminAuth(state, context);
+        },
+      ),
       // Vendor Management Routes
       GoRoute(
         path: '/admin/vendors',
         name: 'vendors',
         builder: (context, state) => const VendorManagementPage(),
+        redirect: (context, state) async {
+          return await _checkAdminAuth(state, context);
+        },
+      ),
+      GoRoute(
+        path: '/admin/vendors/create',
+        name: 'vendor-create',
+        builder: (context, state) {
+          final vendorType = state.uri.queryParameters['type'];
+          return VendorCreateEditPage(
+            vendorType: vendorType == 'company'
+                ? VendorType.company
+                : VendorType.craftsman,
+          );
+        },
+        redirect: (context, state) async {
+          return await _checkAdminAuth(state, context);
+        },
+      ),
+      GoRoute(
+        path: '/admin/vendors/view/:id',
+        name: 'vendor-view',
+        builder: (context, state) {
+          final vendorId = state.pathParameters['id'];
+          return VendorViewPage(vendorId: vendorId ?? '');
+        },
+        redirect: (context, state) async {
+          return await _checkAdminAuth(state, context);
+        },
+      ),
+      GoRoute(
+        path: '/admin/vendors/:id',
+        name: 'vendor-edit',
+        builder: (context, state) {
+          final vendorId = state.pathParameters['id'];
+          final vendorType = state.uri.queryParameters['type'];
+          return VendorCreateEditPage(
+            vendorId: vendorId,
+            vendorType: vendorType == 'company'
+                ? VendorType.company
+                : VendorType.craftsman,
+          );
+        },
         redirect: (context, state) async {
           return await _checkAdminAuth(state, context);
         },

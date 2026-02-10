@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../models/admin_model.dart';
 
 const String _adminSessionKey = 'admin_session_token';
@@ -28,7 +29,7 @@ class AdminAuthService {
       );
 
       final response = await _dio.post(
-        '/api/v1/auth/admin/setup-super-admin',
+        '/auth/admin/setup-super-admin',
         data: request.toJson(),
       );
 
@@ -52,7 +53,7 @@ class AdminAuthService {
       );
 
       final response = await _dio.post(
-        '/api/v1/auth/admin/login',
+        '/auth/admin/login',
         data: request.toJson(),
       );
 
@@ -78,7 +79,7 @@ class AdminAuthService {
       );
 
       final response = await _dio.post(
-        '/api/v1/auth/admin/invitations/accept',
+        '/auth/admin/invitations/accept',
         data: request.toJson(),
       );
 
@@ -96,7 +97,7 @@ class AdminAuthService {
       final token = _prefs.getString(_adminSessionKey);
       if (token != null) {
         _dio.options.headers['Authorization'] = 'Bearer $token';
-        await _dio.post('/api/v1/admin/logout');
+        await _dio.post('/admin/logout');
       }
     } finally {
       await _clearSession();
@@ -111,34 +112,48 @@ class AdminAuthService {
     String? fullName,
   }) async {
     try {
-      final request = GoogleAuthInitRequest(
-        googleIdToken: googleIdToken,
-        googleEmail: googleEmail,
-        googleId: googleId,
-        fullName: fullName,
-      );
+      final Map<String, dynamic> request = {
+        'google_id_token': googleIdToken,
+        'google_email': googleEmail,
+        'google_id': googleId,
+        if (fullName != null) 'full_name': fullName,
+      };
 
       final response = await _dio.post(
-        '/api/v1/auth/admin/google/init',
-        data: request.toJson(),
+        '/auth/admin/google/init',
+        data: request,
       );
 
-      final responseData = GoogleAuthInitResponse.fromJson(response.data);
+      // Handle response - could be session object or setup required
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
 
-      // Create AdminSession from response
-      final session = AdminSession(
-        sessionToken: responseData.sessionToken,
-        adminUserId: responseData.adminUserId,
-        email: responseData.email,
-        fullName: responseData.fullName ?? 'Admin User',
-        role: 'ADMIN',
-        permissions: [],
-        isSuperAdmin: false,
-        expiresAt: responseData.expiresAt,
-      );
+        // Check if this is a first-time setup requiring password
+        if (data.containsKey('setup_required') &&
+            data['setup_required'] == true) {
+          throw Exception(
+              'Setup required: ${data['message'] ?? 'Please complete account setup'}');
+        }
 
-      await _saveSession(session);
-      return session;
+        // Create AdminSession from response
+        final session = AdminSession(
+          sessionToken: data['session_token'] ?? data['token'] ?? '',
+          adminUserId: data['admin_user_id'] ?? data['id'] ?? '',
+          email: data['email'] ?? googleEmail,
+          fullName: data['full_name'] ?? fullName ?? 'Admin User',
+          role: data['role'] ?? 'ADMIN',
+          permissions: List<String>.from(data['permissions'] ?? []),
+          isSuperAdmin: data['is_super_admin'] ?? false,
+          expiresAt: data['expires_at'] != null
+              ? DateTime.parse(data['expires_at'])
+              : DateTime.now().add(Duration(days: 30)),
+        );
+
+        await _saveSession(session);
+        return session;
+      } else {
+        throw Exception('Google auth failed: ${response.statusMessage}');
+      }
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -151,7 +166,7 @@ class AdminAuthService {
     try {
       _dio.options.headers['Content-Type'] = 'application/json';
       await _dio.post(
-        '/api/v1/auth/admin/google/callback',
+        '/auth/admin/google/callback',
         data: {'auth_code': authCode},
       );
     } on DioException catch (e) {
@@ -164,10 +179,21 @@ class AdminAuthService {
     final jsonString = _prefs.getString(_adminUserKey);
     if (jsonString == null) return null;
     try {
-      // Parse from JSON string
-      // This is a placeholder - implement proper JSON parsing
-      return null;
-    } catch (_) {
+      final data = jsonDecode(jsonString) as Map<String, dynamic>;
+      return AdminSession(
+        sessionToken: data['sessionToken'] ?? '',
+        adminUserId: data['adminUserId'] ?? '',
+        email: data['email'] ?? '',
+        fullName: data['fullName'] ?? 'Admin',
+        role: data['role'] ?? 'ADMIN',
+        permissions: List<String>.from(data['permissions'] ?? []),
+        isSuperAdmin: data['isSuperAdmin'] ?? false,
+        expiresAt: data['expiresAt'] != null
+            ? DateTime.parse(data['expiresAt'])
+            : DateTime.now(),
+      );
+    } catch (e) {
+      print('Error parsing session: $e');
       return null;
     }
   }
@@ -197,8 +223,18 @@ class AdminAuthService {
 
   Future<void> _saveSession(AdminSession session) async {
     await _prefs.setString(_adminSessionKey, session.sessionToken);
-    // Save session data as JSON
-    // TODO: Implement proper JSON serialization
+    // Save complete session as JSON
+    final sessionJson = {
+      'sessionToken': session.sessionToken,
+      'adminUserId': session.adminUserId,
+      'email': session.email,
+      'fullName': session.fullName,
+      'role': session.role,
+      'permissions': session.permissions,
+      'isSuperAdmin': session.isSuperAdmin,
+      'expiresAt': session.expiresAt.toIso8601String(),
+    };
+    await _prefs.setString(_adminUserKey, jsonEncode(sessionJson));
   }
 
   Future<void> _clearSession() async {
@@ -220,12 +256,22 @@ class AdminAuthService {
 // Service providers
 final dioProvider = FutureProvider<Dio>((ref) async {
   final dio = Dio();
-  dio.options.baseUrl = 'http://localhost:8080';
+  dio.options.baseUrl = 'http://localhost:8081/api/v1';
 
-  // Add interceptor to include session token in all requests
+  // Debug: Print the configured baseUrl
+  print('🔧 Dio configured with baseUrl: ${dio.options.baseUrl}');
+
+  // Add interceptor to include session token in all requests and log errors
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
+        print(
+            '📡 API Request: ${options.method.toUpperCase()} ${options.path}');
+        print('   Full URL: ${options.baseUrl}${options.path}');
+        if (options.data != null) {
+          print('   Request Body: ${options.data}');
+        }
+
         // Get session token from SharedPreferences
         final prefs = await ref.watch(sharedPreferencesProvider.future);
         final sessionToken = prefs.getString(_adminSessionKey);
@@ -236,6 +282,12 @@ final dioProvider = FutureProvider<Dio>((ref) async {
         }
 
         return handler.next(options);
+      },
+      onError: (DioException error, handler) {
+        print('❌ API Error: ${error.response?.statusCode}');
+        print('   Message: ${error.message}');
+        print('   Response: ${error.response?.data}');
+        return handler.next(error);
       },
     ),
   );

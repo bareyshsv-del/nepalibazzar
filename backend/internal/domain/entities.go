@@ -143,7 +143,9 @@ type Product struct {
 	QuantityAvailable    int
 	IsLimitedEdition     bool
 	CustomizationOptions []CustomizationOption
+	OptionGroups         []OptionGroup // Selection options like Size, Color, etc.
 	Status               ProductStatus
+	Attributes           map[string]string // Key-value attributes (e.g., color: red, size: M)
 	IsFeatured           bool
 	ViewCount            int
 	LikeCount            int
@@ -172,6 +174,12 @@ type CustomizationOption struct {
 	Name          string
 	Type          string // "SELECT", "TEXT", "NUMBER"
 	AllowedValues []string
+}
+
+// OptionGroup represents a selection option for products (e.g., Size, Color, Length)
+type OptionGroup struct {
+	Name   string   `json:"name"`   // e.g., "Size", "Color", "Length"
+	Values []string `json:"values"` // e.g., ["S", "M", "L"], ["Red", "Blue", "Green"]
 }
 
 // ProductRepository interface
@@ -426,6 +434,7 @@ type Category struct {
 	DisplayOrder     int
 	Description      *string
 	IconName         *string
+	ImageURL         *string // Image URL for top-level categories
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 }
@@ -463,6 +472,7 @@ type CategoryHierarchyNode struct {
 	DisplayOrder int
 	Description  *string
 	IconName     *string
+	ImageURL     *string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	Path         []string                 // Array of category IDs from root to this node
@@ -509,4 +519,148 @@ type CategoryRepository interface {
 	// Audit logging
 	SaveCategoryAuditLog(log *CategoryAuditLog) error
 	GetCategoryAuditLogs(categoryID string, limit int) ([]*CategoryAuditLog, error)
+}
+
+// ============================================
+// RICH TEXT CONTENT ENTITY
+// ============================================
+
+// RichTextBlock represents a block of rich text content (paragraph, heading, etc.)
+type RichTextBlock struct {
+	Type     string  `json:"type"`                // "paragraph", "heading", "image", "divider"
+	Content  string  `json:"content"`             // HTML or plain text
+	ImageURL *string `json:"image_url,omitempty"` // For image blocks
+}
+
+// VendorBiography represents a vendor's biography with rich text and images
+type VendorBiography struct {
+	Intro     string          `json:"intro"`     // Short introduction text (< 500 chars)
+	Biography []RichTextBlock `json:"biography"` // Rich text biography with images
+	UpdatedAt time.Time       `json:"updated_at"`
+}
+
+// ============================================
+// CRAFTSMAN ENTITY AND INTERFACES
+// ============================================
+
+// Craftsman domain entity - represents an artisan/craftsperson
+type Craftsman struct {
+	ID              string
+	UserID          string
+	Name            string
+	Bio             string
+	SpecializedIn   []string // Skills/specializations
+	ExperienceYears int
+	Certifications  []string
+	Rating          float64
+	ReviewCount     int
+	Portfolio       []string         // Image URLs
+	Biography       *VendorBiography // Rich text biography with images
+	Metadata        map[string]interface{}
+	Status          CraftsmanStatus
+	VerifiedAt      *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type CraftsmanStatus string
+
+const (
+	CraftsmanStatusPending     CraftsmanStatus = "PENDING"
+	CraftsmanStatusVerified    CraftsmanStatus = "VERIFIED"
+	CraftsmanStatusSuspended   CraftsmanStatus = "SUSPENDED"
+	CraftsmanStatusDeactivated CraftsmanStatus = "DEACTIVATED"
+)
+
+// Craftsman business rules
+func (c *Craftsman) IsVerified() bool {
+	return c.Status == CraftsmanStatusVerified && c.VerifiedAt != nil
+}
+
+func (c *Craftsman) CanAcceptOrders() bool {
+	return c.IsVerified()
+}
+
+// CraftsmanRepository interface
+type CraftsmanRepository interface {
+	SaveCraftsman(craftsman *Craftsman) error
+	GetCraftsmanByID(id string) (*Craftsman, error)
+	GetCraftsmanByUserID(userID string) (*Craftsman, error)
+	ListAllCraftsmen() ([]*Craftsman, error)
+	ListCraftsmenBySpecialization(specialization string) ([]*Craftsman, error)
+	UpdateCraftsman(craftsman *Craftsman) error
+	DeleteCraftsman(id string) error
+}
+
+// ============================================
+// COMPANY ENTITY AND INTERFACES
+// ============================================
+
+// Company domain entity - represents a business/company on the platform
+type Company struct {
+	ID                 string
+	UserID             string
+	SellerID           *string // If seller is registered
+	Name               string
+	RegistrationNumber string
+	BusinessType       CompanyType
+	Website            *string
+	PhoneNumber        string
+	Email              string
+	Address            string
+	City               string
+	State              string
+	ZipCode            string
+	Country            string
+	FoundedYear        *int
+	EmployeeCount      *int
+	Description        string
+	LogoURL            *string
+	CoverImageURL      *string
+	Biography          *VendorBiography // Rich text biography with images
+	Metadata           map[string]interface{}
+	VerifiedAt         *time.Time
+	Status             CompanyStatus
+	SuspendedReason    *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type CompanyType string
+
+const (
+	CompanyTypeTraditional  CompanyType = "TRADITIONAL_CRAFT"
+	CompanyTypeRetail       CompanyType = "RETAIL"
+	CompanyTypeManufacturer CompanyType = "MANUFACTURER"
+	CompanyTypeServices     CompanyType = "SERVICES"
+	CompanyTypeOther        CompanyType = "OTHER"
+)
+
+type CompanyStatus string
+
+const (
+	CompanyStatusPending     CompanyStatus = "PENDING"
+	CompanyStatusVerified    CompanyStatus = "VERIFIED"
+	CompanyStatusSuspended   CompanyStatus = "SUSPENDED"
+	CompanyStatusDeactivated CompanyStatus = "DEACTIVATED"
+)
+
+// Company business rules
+func (c *Company) IsVerified() bool {
+	return c.Status == CompanyStatusVerified && c.VerifiedAt != nil
+}
+
+func (c *Company) CanOperateSelling() bool {
+	return c.IsVerified()
+}
+
+// CompanyRepository interface
+type CompanyRepository interface {
+	SaveCompany(company *Company) error
+	GetCompanyByID(id string) (*Company, error)
+	GetCompanyByUserID(userID string) (*Company, error)
+	GetCompanyByRegistrationNumber(regNumber string) (*Company, error)
+	ListAllCompanies() ([]*Company, error)
+	UpdateCompany(company *Company) error
+	DeleteCompany(id string) error
 }

@@ -3,6 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_scaffold.dart';
+import '../services/api_service.dart';
+
+// Providers for dashboard stats
+final productsCountProvider = FutureProvider<int>((ref) async {
+  final apiService = await ref.watch(apiServiceProvider.future);
+  return apiService.getProductsCount();
+});
+
+final vendorsCountProvider = FutureProvider<int>((ref) async {
+  final apiService = await ref.watch(apiServiceProvider.future);
+  return apiService.getVendorsCount();
+});
+
+final categoriesCountProvider = FutureProvider<int>((ref) async {
+  final apiService = await ref.watch(apiServiceProvider.future);
+  return apiService.getCategoriesCount();
+});
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({Key? key}) : super(key: key);
@@ -27,7 +44,7 @@ class DashboardPage extends ConsumerWidget {
               SizedBox(height: 32),
 
               // Quick Stats Section
-              _buildQuickStats(),
+              _buildQuickStats(ref),
             ],
           ),
         ),
@@ -176,7 +193,7 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildQuickStats() {
+  Widget _buildQuickStats(WidgetRef ref) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -196,21 +213,24 @@ class DashboardPage extends ConsumerWidget {
           mainAxisSpacing: 16,
           crossAxisSpacing: 16,
           children: [
-            _buildStatCard(
+            _buildStatCardWithData(
+              ref,
               label: 'Total Products',
-              value: '248',
+              provider: productsCountProvider,
               icon: Icons.shopping_bag,
               color: Colors.blue,
             ),
-            _buildStatCard(
+            _buildStatCardWithData(
+              ref,
               label: 'Total Vendors',
-              value: '42',
+              provider: vendorsCountProvider,
               icon: Icons.business,
               color: Colors.orange,
             ),
-            _buildStatCard(
+            _buildStatCardWithData(
+              ref,
               label: 'Total Categories',
-              value: '118',
+              provider: categoriesCountProvider,
               icon: Icons.category,
               color: Colors.purple,
             ),
@@ -266,4 +286,63 @@ class DashboardPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+Widget _buildStatCardWithData(
+  WidgetRef ref, {
+  required String label,
+  required FutureProvider<int> provider,
+  required IconData icon,
+  required Color color,
+}) {
+  final countAsync = ref.watch(provider);
+
+  return Card(
+    elevation: 1,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: EdgeInsets.all(20),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 32, color: color),
+          SizedBox(height: 12),
+          countAsync.when(
+            loading: () => SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            error: (err, stack) => Text(
+              '—',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.red,
+              ),
+            ),
+            data: (count) => Text(
+              count.toString(),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
+  );
 }

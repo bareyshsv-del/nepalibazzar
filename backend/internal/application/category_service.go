@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"nepalibazzar/internal/domain"
+	"nepalibazzar-yorleek/internal/domain"
 )
 
 // CategoryService handles business logic for category management
@@ -256,9 +256,19 @@ func (s *CategoryService) GetCategoryTree(ctx context.Context) ([]*domain.Catego
 	return s.categoryRepo.GetCategoryTree()
 }
 
+// GetCategoryByID returns a single category by ID
+func (s *CategoryService) GetCategoryByID(ctx context.Context, categoryID string) (*domain.Category, error) {
+	return s.categoryRepo.GetCategoryByID(categoryID)
+}
+
 // GetCategoryProductCount returns product count for a category
 func (s *CategoryService) GetCategoryProductCount(ctx context.Context, categoryID string) (int, error) {
 	return s.categoryRepo.GetProductCountByCategory(categoryID)
+}
+
+// GetAllCategories returns all active categories as a flat list
+func (s *CategoryService) GetAllCategories(ctx context.Context) ([]*domain.Category, error) {
+	return s.categoryRepo.ListActiveCategories()
 }
 
 // GetCategoryImpactPreview shows what products would be affected by deactivation
@@ -331,6 +341,30 @@ func generateSlug(name string) string {
 		}
 	}
 	return strings.Trim(result.String(), "-")
+}
+
+// UpdateCategoryImage updates a category's image URL
+func (s *CategoryService) UpdateCategoryImage(ctx context.Context, categoryID, imageURL string) (*domain.Category, error) {
+	// Get the existing category
+	category, err := s.categoryRepo.GetCategoryByID(categoryID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get category: %w", err)
+	}
+
+	if category == nil {
+		return nil, errors.New("category not found")
+	}
+
+	// Update the image URL
+	category.ImageURL = &imageURL
+	category.UpdatedAt = time.Now()
+
+	// Save the updated category
+	if err := s.categoryRepo.UpdateCategory(category); err != nil {
+		return nil, fmt.Errorf("failed to update category: %w", err)
+	}
+
+	return category, nil
 }
 
 // generateUUID generates a UUID v4 (in real implementation, use actual UUID library)
