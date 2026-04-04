@@ -7,64 +7,120 @@ import (
 
 // CreateProductRequest DTO for creating a new product
 type CreateProductRequest struct {
-	Name          string                `json:"name" binding:"required"`
-	Description   string                `json:"description"`
-	Price         float64               `json:"price" binding:"required"`
-	Stock         int                   `json:"stock" binding:"required"`
-	Category      string                `json:"category" binding:"required"`
-	OwnershipType string                `json:"ownership_type" binding:"required"` // NB_OWNED, SELLER_OWNED, NB_REPRESENTED
-	OwnerID       string                `json:"owner_id"`
-	VendorID      string                `json:"vendor_id"` // Vendor/Craftsman ID
-	ImageURL      string                `json:"image_url"`
-	CompanyID     *string               `json:"company_id"`    // Optional company
-	CraftsmanIDs  []string              `json:"craftsman_ids"` // Optional craftsman(s)
-	Attributes    map[string]string     `json:"attributes"`    // Key-value attributes
-	Media         []domain.ProductMedia `json:"media"`         // Multiple images/videos
-	OptionGroups  []domain.OptionGroup  `json:"option_groups"` // Selection options (Size, Color, etc.)
+	Name               string                `json:"name" binding:"required"`
+	Description        string                `json:"description"`
+	Price              float64               `json:"price" binding:"required"`
+	Stock              int                   `json:"stock" binding:"required"`
+	Category           string                `json:"category" binding:"required"`
+	SellerID           string                `json:"seller_id"` // Seller/Vendor ID
+	OwnershipType      string                `json:"ownership_type" binding:"required"` // NB_OWNED, SELLER_OWNED, NB_REPRESENTED
+	OwnerID            string                `json:"owner_id"`
+	VendorID           string                `json:"vendor_id"` // Vendor/Craftsman ID
+	ImageURL           string                `json:"image_url"`
+	CompanyID          *string               `json:"company_id"`    // Optional company
+	CraftsmanIDs       []string              `json:"craftsman_ids"` // Optional craftsman(s)
+	DiscountPercentage float64               `json:"discount_percentage"` // Discount 0-100%
+	DiscountStartDate  *time.Time            `json:"discount_start_date"` // Optional discount start
+	DiscountEndDate    *time.Time            `json:"discount_end_date"`   // Optional discount end
+	Attributes         map[string]string     `json:"attributes"`          // Key-value attributes
+	Media              []domain.ProductMedia `json:"media"`               // Multiple images/videos
+	OptionGroups       []domain.OptionGroup  `json:"option_groups"`       // Selection options (Size, Color, etc.)
 }
 
 // UpdateProductRequest DTO for updating a product
 type UpdateProductRequest struct {
-	Name         string                `json:"name"`
-	Description  string                `json:"description"`
-	Price        float64               `json:"price"`
-	Stock        int                   `json:"stock"`
-	Category     string                `json:"category"`
-	VendorID     string                `json:"vendor_id"` // Vendor/Craftsman ID
-	ImageURL     string                `json:"image_url"`
-	CompanyID    *string               `json:"company_id"`    // Optional company
-	CraftsmanIDs []string              `json:"craftsman_ids"` // Optional craftsman(s)
-	Attributes   map[string]string     `json:"attributes"`
-	Media        []domain.ProductMedia `json:"media"`
-	OptionGroups []domain.OptionGroup  `json:"option_groups"` // Selection options (Size, Color, etc.)
+	Name               string                `json:"name"`
+	Description        string                `json:"description"`
+	Price              float64               `json:"price"`
+	Stock              int                   `json:"stock"`
+	Category           string                `json:"category"`
+	SellerID           string                `json:"seller_id"` // Seller/Vendor ID
+	VendorID           string                `json:"vendor_id"` // Vendor/Craftsman ID
+	ImageURL           string                `json:"image_url"`
+	ThumbnailURL       string                `json:"thumbnail_url"` // Thumbnail image URL
+	CompanyID          *string               `json:"company_id"`        // Optional company
+	CraftsmanIDs       []string              `json:"craftsman_ids"`     // Optional craftsman(s)
+	MinimumOrderQty    int                   `json:"minimum_order_qty"` // Minimum order quantity
+	ShippingWeightKg   float64               `json:"shipping_weight_kg"` // Weight in kg
+	DiscountPercentage float64               `json:"discount_percentage"` // Discount 0-100%
+	DiscountStartDate  *time.Time            `json:"discount_start_date"` // Optional discount start
+	DiscountEndDate    *time.Time            `json:"discount_end_date"`   // Optional discount end
+	Attributes         map[string]string     `json:"attributes"`
+	Media              []domain.ProductMedia `json:"media"`
+	OptionGroups       []domain.OptionGroup  `json:"option_groups"` // Selection options (Size, Color, etc.)
 }
 
 // ProductResponse DTO for product response
 type ProductResponse struct {
-	ID            string                `json:"id"`
-	Name          string                `json:"name"`
-	Description   string                `json:"description"`
-	Price         float64               `json:"price"`
-	Stock         int                   `json:"stock"`
-	Category      string                `json:"category"`
-	OwnershipType string                `json:"ownership_type"`
-	OwnerID       string                `json:"owner_id"`
-	ImageURL      string                `json:"image_url"`
-	CompanyID     *string               `json:"company_id"`    // Optional company
-	CraftsmanIDs  []string              `json:"craftsman_ids"` // Optional craftsman(s)
-	CreatedAt     time.Time             `json:"created_at"`
-	UpdatedAt     time.Time             `json:"updated_at"`
-	Attributes    map[string]string     `json:"attributes"`
-	Media         []domain.ProductMedia `json:"media"`
-	OptionGroups  []domain.OptionGroup  `json:"option_groups"` // Selection options (Size, Color, etc.)
+	ID                 string                `json:"id"`
+	Name               string                `json:"name"`
+	Description        string                `json:"description"`
+	Price              float64               `json:"price"`
+	Stock              int                   `json:"stock"`
+	SoldQuantity       int                   `json:"sold_quantity"`
+	Category           string                `json:"category"`
+	OwnershipType      string                `json:"ownership_type"`
+	OwnerID            string                `json:"owner_id"`
+	SellerID           string                `json:"seller_id"` // Seller/Vendor ID
+	ImageURL           string                `json:"image_url"`
+	ThumbnailURL       *string               `json:"thumbnail_url"` // Thumbnail image URL
+	CompanyID          *string               `json:"company_id"`        // Optional company
+	CraftsmanIDs       []string              `json:"craftsman_ids"`     // Optional craftsman(s)
+	MinimumOrderQty    int                   `json:"minimum_order_qty"` // Minimum order quantity
+	ShippingWeightKg   float64               `json:"shipping_weight_kg"` // Weight in kg
+	DiscountPercentage *float64              `json:"discount_percentage"` // Discount 0-100%
+	DiscountStartDate  *time.Time            `json:"discount_start_date"` // Optional discount start
+	DiscountEndDate    *time.Time            `json:"discount_end_date"`   // Optional discount end
+	CreatedAt          time.Time             `json:"created_at"`
+	UpdatedAt          time.Time             `json:"updated_at"`
+	Attributes         map[string]string     `json:"attributes"`
+	Media              []domain.ProductMedia `json:"media"`
+	OptionGroups       []domain.OptionGroup  `json:"option_groups"` // Selection options (Size, Color, etc.)
 }
 
-// ProductListResponse DTO for listing products
+// ProductListResponse DTO for listing products (full details)
 type ProductListResponse struct {
 	Products []ProductResponse `json:"products"`
 	Total    int               `json:"total"`
 	Page     int               `json:"page"`
 	PageSize int               `json:"page_size"`
+}
+
+// ProductGridResponse DTO for lightweight grid display (minimal data)
+type ProductGridResponse struct {
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Price           float64  `json:"price"`
+	Stock           int      `json:"stock"`
+	SoldQuantity    int      `json:"sold_quantity"`
+	ThumbnailURL    *string  `json:"thumbnail_url"`
+	Seller          string   `json:"seller"` // Seller name, not ID
+	DiscountPercent *float64 `json:"discount_percentage"`
+	Category        string   `json:"category"`
+}
+
+// ProductGridListResponse DTO for lightweight product grid listing
+type ProductGridListResponse struct {
+	Products []ProductGridResponse `json:"products"`
+	Total    int                   `json:"total"`
+	Page     int                   `json:"page"`
+	PageSize int                   `json:"page_size"`
+}
+
+// SellerResponse DTO for seller response
+type SellerResponse struct {
+	ID               string    `json:"id"` // Seller/Vendor ID
+	BusinessName     string    `json:"business_name"`
+	OnboardingStatus string    `json:"onboarding_status"`
+	IsActive         bool      `json:"is_active"`
+	Rating           float64   `json:"rating"`
+	CreatedAt        time.Time `json:"created_at"`
+}
+
+// SellerListResponse DTO for listing sellers
+type SellerListResponse struct {
+	Sellers []SellerResponse `json:"sellers"`
+	Total   int              `json:"total"`
 }
 
 // AddVendorRequest DTO for adding a new vendor partnership
@@ -249,4 +305,70 @@ type ErrorResponse struct {
 type SuccessResponse struct {
 	Message string      `json:"message"`
 	Data    interface{} `json:"data,omitempty"`
+}
+
+// ======================== ORDER DTOs ========================
+
+// OrderItemDTO represents a single item in an order
+type OrderItemDTO struct {
+	ProductID    string  `json:"product_id"`
+	ProductName  string  `json:"product_name"`
+	Quantity     int     `json:"quantity"`
+	PricePerUnit float64 `json:"price_per_unit"`
+	VendorID     *string `json:"vendor_id,omitempty"`
+}
+
+// ShippingInfoDTO represents shipping information
+type ShippingInfoDTO struct {
+	TrackingNumber        *string `json:"tracking_number,omitempty"`
+	Carrier               string  `json:"carrier"`
+	Status                string  `json:"status"`
+	ShippedDate           string  `json:"shipped_date"`
+	EstimatedDeliveryDate *string `json:"estimated_delivery_date,omitempty"`
+	ActualDeliveryDate    *string `json:"actual_delivery_date,omitempty"`
+	ShippingAddress       string  `json:"shipping_address"`
+	DeliveryAttempts      *string `json:"delivery_attempts,omitempty"`
+}
+
+// CreateOrderRequest DTO for creating a new order
+type CreateOrderRequest struct {
+	CustomerName   string           `json:"customer_name" binding:"required"`
+	CustomerEmail  string           `json:"customer_email" binding:"required"`
+	CustomerPhone  string           `json:"customer_phone" binding:"required"`
+	Items          []OrderItemDTO   `json:"items" binding:"required"`
+	TotalAmount    float64          `json:"total_amount" binding:"required"`
+	TaxAmount      float64          `json:"tax_amount"`
+	ShippingCost   float64          `json:"shipping_cost"`
+	ShippingInfo   *ShippingInfoDTO `json:"shipping_info,omitempty"`
+	Notes          *string          `json:"notes,omitempty"`
+}
+
+// UpdateOrderRequest DTO for updating an order
+type UpdateOrderRequest struct {
+	Items          []OrderItemDTO   `json:"items,omitempty"`
+	Status         string           `json:"status,omitempty"`
+	ShippingInfo   *ShippingInfoDTO `json:"shipping_info,omitempty"`
+	Notes          *string          `json:"notes,omitempty"`
+	TotalAmount    float64          `json:"total_amount,omitempty"`
+	TaxAmount      float64          `json:"tax_amount,omitempty"`
+	ShippingCost   float64          `json:"shipping_cost,omitempty"`
+}
+
+// OrderResponse DTO for order responses
+type OrderResponse struct {
+	ID                 string           `json:"id"`
+	CustomerID         string           `json:"customer_id"`
+	CustomerName       string           `json:"customer_name"`
+	CustomerEmail      string           `json:"customer_email"`
+	CustomerPhone      string           `json:"customer_phone"`
+	Items              []OrderItemDTO   `json:"items"`
+	Status             string           `json:"status"`
+	TotalAmount        float64          `json:"total_amount"`
+	TaxAmount          float64          `json:"tax_amount"`
+	ShippingCost       float64          `json:"shipping_cost"`
+	CreatedAt          string           `json:"created_at"`
+	UpdatedAt          string           `json:"updated_at"`
+	ShippingInfo       *ShippingInfoDTO `json:"shipping_info,omitempty"`
+	Notes              *string          `json:"notes,omitempty"`
+	CancellationReason *string          `json:"cancellation_reason,omitempty"`
 }

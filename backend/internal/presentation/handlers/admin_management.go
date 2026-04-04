@@ -4,21 +4,30 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"time"
+
+	"nepalibazzar-yorleek/internal/infrastructure/auth"
+	"nepalibazzar-yorleek/internal/infrastructure/email"
+	"nepalibazzar-yorleek/internal/infrastructure/repository"
 
 	"github.com/gin-gonic/gin"
 )
 
 // AdminManagementHandler handles admin-related operations
 type AdminManagementHandler struct {
-	// TODO: Add repositories once infrastructure is set up
+	adminRepo    *repository.AdminRepository
+	emailService email.EmailService
 }
 
 // NewAdminManagementHandler creates a new admin management handler
 func NewAdminManagementHandler() *AdminManagementHandler {
-	return &AdminManagementHandler{}
+	return &AdminManagementHandler{
+		adminRepo:    repository.NewAdminRepository(),
+		emailService: email.NewEmailService(),
+	}
 }
 
 // CreateSuperAdminRequest request body for creating super admin
@@ -31,26 +40,43 @@ type CreateSuperAdminRequest struct {
 // CreateSuperAdmin creates the initial super admin account
 // This should only be callable once during system setup
 func (h *AdminManagementHandler) CreateSuperAdmin(c *gin.Context) {
-	// Check if super admin already exists (TODO: implement this check)
-	// For now, this is a placeholder that needs database integration
-
 	var req CreateSuperAdminRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "validation_error",
+			"details": err.Error(),
+		})
 		return
 	}
 
-	// TODO: Implement actual super admin creation:
-	// 1. Create user in users table with ADMIN role
-	// 2. Create admin_users entry with is_super_admin = true
-	// 3. Hash password
-	// 4. Return success with admin details
+	// Create super admin in database
+	admin, err := h.adminRepo.CreateSuperAdmin(req.Email, req.Password, req.FullName)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	// Generate JWT token for immediate login
+	token, err := auth.GenerateAdminToken(admin.ID, admin.Email, admin.RoleName, admin.Permissions)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to generate token",
+		})
+		return
+	}
 
 	c.JSON(http.StatusCreated, gin.H{
-		"message":    "Super admin created successfully",
-		"email":      req.Email,
-		"full_name":  req.FullName,
-		"created_at": time.Now(),
+		"success": true,
+		"data": gin.H{
+			"admin_id":   admin.ID,
+			"email":      admin.Email,
+			"role":       admin.RoleName,
+			"token":      token,
+			"expires_at": time.Now().Add(24 * time.Hour),
+			"created_at": admin.CreatedAt,
+		},
 	})
 }
 
@@ -73,34 +99,281 @@ func (h *AdminManagementHandler) InviteAdmin(c *gin.Context) {
 
 	var req InviteAdminRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "validation_error",
+			"details": err.Error(),
+		})
 		return
 	}
 
-	// Generate unique invitation code
-	invitationCode := generateInvitationCode()
-	expiresAt := time.Now().Add(7 * 24 * time.Hour) // 7 days
+	// Create admin invitation in database
+	invitation, err := h.adminRepo.CreateAdminInvitation(req.Email, req.RoleID, currentAdminID.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
 
-	// TODO: Implement actual invitation (ADMIN ONLY):
-	// 1. Verify current admin has admin.invite_admin permission
-	// 2. Check if user already exists
-	// 3. Validate role exists and is not SUPER_ADMIN (super admin is built-in)
-	// 4. Check if invitation already pending for this email
-	// 5. Create admin_invitations record with invited_by = currentAdminID
-	// 6. Send email with registration link: /admin/register?code=<invitationCode>
-	// 7. Log activity: "Admin {currentAdminID} invited {email} as {roleID}"
-	// 8. Return success with invitation details
-
+	// Build registration URL
 	registrationURL := fmt.Sprintf("%s/admin/register?code=%s",
-		os.Getenv("ADMIN_APP_URL"), invitationCode)
+		os.Getenv("ADMIN_APP_URL"), invitation.Token)
 
-	_ = currentAdminID // Use currentAdminID to track who sent invitation
+	// TODO: Send email with registration link (Phase 2: SendGrid integration)
 
 	c.JSON(http.StatusCreated, gin.H{
-		"message":            "Admin invitation sent successfully",
-		"email":              req.Email,
-		"invitation_expires": expiresAt,
-		"registration_url":   registrationURL,
+		"success": true,
+		"message": "Admin invitation sent successfully",
+		"data": gin.H{
+			"invitation_token": invitation.Token,
+			"email":            invitation.Email,
+			"expires_at":       invitation.ExpiresAt,
+			"registration_url": registrationURL,
+		},
+	})
+}
+
+// SendAdminInvitationRequest request body for sending new admin invitations
+type SendAdminInvitationRequest struct {
+	Email string `json:"email" binding:"required,email"`
+	Role  string `json:"role" binding:"required"`
+}
+
+// SendAdminInvitation sends an invitation to a new admin (matching frontend API)
+// REQUIRES: Authentication - only authenticated admins can invite other admins
+func (h *AdminManagementHandler) SendAdminInvitation(c *gin.Context) {
+	// Get current admin from context (set by AuthMiddleware)
+	currentAdminID, exists := c.Get("admin_user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated. Only admins can invite other admins"})
+		return
+	}
+
+	var req SendAdminInvitationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Printf("❌ JSON binding error in SendAdminInvitation: %v", err)
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "validation_error",
+			"details": err.Error(),
+		})
+		return
+	}
+
+	log.Printf("📧 Received invitation request - Email: %s, Role: %s, From Admin: %s", req.Email, req.Role, currentAdminID)
+
+	// Map role names to actual database role names if needed
+	var roleName string
+	switch req.Role {
+	case "ADMIN", "Administrator":
+		roleName = "SUPER_ADMIN"
+	case "MANAGER":
+		roleName = "SELLER_MANAGER"
+	case "EDITOR":
+		roleName = "ORDER_MANAGER"
+	case "VIEWER":
+		roleName = "CUSTOMER_SUPPORT"
+	default:
+		roleName = req.Role // Assume it's already a role name
+	}
+
+	// Get the actual role UUID from the database
+	role, err := h.adminRepo.GetRoleByName(roleName)
+	if err != nil {
+		log.Printf("❌ Failed to find role: %v", err)
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": fmt.Sprintf("role not found: %s", roleName),
+		})
+		return
+	}
+
+	log.Printf("✓ Found role - ID: %s, Name: %s", role.ID, role.Name)
+
+	// Create admin invitation in database using the actual role UUID
+	invitation, err := h.adminRepo.CreateAdminInvitation(req.Email, role.ID, currentAdminID.(string))
+	if err != nil {
+		log.Printf("❌ Failed to create invitation: %v", err)
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	log.Printf("✅ Invitation created successfully - ID: %s, Email: %s", invitation.ID, invitation.Email)
+
+	// Build registration URL
+	adminAppURL := os.Getenv("ADMIN_APP_URL")
+	if adminAppURL == "" {
+		adminAppURL = "http://localhost:3000"
+	}
+	registrationURL := fmt.Sprintf("%s/admin/register?code=%s", adminAppURL, invitation.Token)
+
+	// Send invitation email
+	go func() {
+		emailData := email.AdminInvitationEmail{
+			ToEmail:         invitation.Email,
+			ToName:          invitation.Email, // We don't have the full name yet
+			InvitationCode:  invitation.Token,
+			RegistrationURL: registrationURL,
+			RoleName:        role.Name,
+			ExpiresAt:       invitation.ExpiresAt.Format("January 2, 2006 at 3:04 PM MST"),
+			InvitedBy:       currentAdminID.(string),
+		}
+
+		if err := h.emailService.SendAdminInvitation(emailData); err != nil {
+			log.Printf("⚠️  Failed to send invitation email, but invitation was created: %v", err)
+		}
+	}()
+
+	c.JSON(http.StatusCreated, gin.H{
+		"success": true,
+		"message": "Invitation sent successfully",
+		"data": gin.H{
+			"id":         invitation.ID,
+			"email":      invitation.Email,
+			"role":       req.Role,
+			"status":     "PENDING",
+			"created_at": invitation.CreatedAt,
+			"expires_at": invitation.ExpiresAt,
+		},
+	})
+}
+
+// GetPendingInvitationsResponse response structure for pending invitations
+type GetPendingInvitationsResponse struct {
+	ID        string    `json:"id"`
+	Email     string    `json:"email"`
+	Role      string    `json:"role"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// GetPendingInvitations retrieves all pending admin invitations
+// REQUIRES: Authentication
+func (h *AdminManagementHandler) GetPendingInvitations(c *gin.Context) {
+	invitations, err := h.adminRepo.GetPendingInvitations()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to retrieve pending invitations",
+		})
+		return
+	}
+
+	// Convert to response format with role name mapping
+	var responseInvitations []GetPendingInvitationsResponse
+
+	for _, inv := range invitations {
+		// Get role details to get the name
+		role, err := h.adminRepo.GetRoleByID(inv.RoleID)
+		var roleName string
+
+		if err != nil {
+			// Fallback: map role names if we can't look them up
+			roleName = "UNKNOWN"
+		} else {
+			// Map database role names to frontend role names
+			switch role.Name {
+			case "SUPER_ADMIN":
+				roleName = "ADMIN"
+			case "SELLER_MANAGER":
+				roleName = "MANAGER"
+			case "ORDER_MANAGER":
+				roleName = "EDITOR"
+			case "CUSTOMER_SUPPORT":
+				roleName = "VIEWER"
+			default:
+				roleName = role.Name
+			}
+		}
+
+		responseInvitations = append(responseInvitations, GetPendingInvitationsResponse{
+			ID:        inv.ID,
+			Email:     inv.Email,
+			Role:      roleName,
+			Status:    inv.Status,
+			CreatedAt: inv.CreatedAt,
+			ExpiresAt: inv.ExpiresAt,
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": responseInvitations,
+	})
+}
+
+// ResendAdminInvitation resends a pending admin invitation
+// REQUIRES: Authentication
+func (h *AdminManagementHandler) ResendAdminInvitation(c *gin.Context) {
+	invitationID := c.Param("id")
+
+	invitation, err := h.adminRepo.ResendInvitation(invitationID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	// Build registration URL
+	adminAppURL := os.Getenv("ADMIN_APP_URL")
+	if adminAppURL == "" {
+		adminAppURL = "http://localhost:3000"
+	}
+	registrationURL := fmt.Sprintf("%s/admin/register?code=%s", adminAppURL, invitation.Token)
+
+	// Send resend invitation email
+	go func() {
+		// Get role information for the email
+		role, err := h.adminRepo.GetRoleByID(invitation.RoleID)
+		roleName := "Administrator"
+		if err == nil {
+			roleName = role.Name
+		}
+
+		emailData := email.AdminInvitationEmail{
+			ToEmail:         invitation.Email,
+			ToName:          invitation.Email,
+			InvitationCode:  invitation.Token,
+			RegistrationURL: registrationURL,
+			RoleName:        roleName,
+			ExpiresAt:       invitation.ExpiresAt.Format("January 2, 2006 at 3:04 PM MST"),
+			InvitedBy:       invitation.CreatedByAdminID,
+		}
+
+		if err := h.emailService.ResendAdminInvitationEmail(emailData); err != nil {
+			log.Printf("⚠️  Failed to send resend email: %v", err)
+		}
+	}()
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "Invitation resent successfully",
+		"data": gin.H{
+			"id":               invitation.ID,
+			"email":            invitation.Email,
+			"status":           invitation.Status,
+			"expires_at":       invitation.ExpiresAt,
+			"registration_url": registrationURL,
+		},
+	})
+}
+
+// CancelAdminInvitation cancels a pending admin invitation
+// REQUIRES: Authentication
+func (h *AdminManagementHandler) CancelAdminInvitation(c *gin.Context) {
+	invitationID := c.Param("id")
+
+	err := h.adminRepo.CancelInvitation(invitationID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "Invitation cancelled successfully",
 	})
 }
 
@@ -116,25 +389,43 @@ type AcceptAdminInvitationRequest struct {
 func (h *AdminManagementHandler) AcceptAdminInvitation(c *gin.Context) {
 	var req AcceptAdminInvitationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "validation_error",
+			"details": err.Error(),
+		})
 		return
 	}
 
-	// TODO: Implement actual invitation acceptance (NON-AUTHENTICATED):
-	// 1. Validate invitation code and check expiry
-	// 2. Verify status is PENDING
-	// 3. Verify email matches invitation
-	// 4. Hash password using bcrypt
-	// 5. Create user with hashed password
-	// 6. Create admin_users entry with correct role from invitation
-	// 7. Update invitation status to ACCEPTED
-	// 8. Log activity: "Admin {email} registered with role from invitation"
-	// 9. Return session token
+	// Verify and accept the invitation
+	admin, err := h.adminRepo.AcceptInvitation(req.InvitationCode, req.Password, req.FullName)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	// Generate JWT token for immediate login
+	token, err := auth.GenerateAdminToken(admin.ID, admin.Email, admin.RoleName, admin.Permissions)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to generate token",
+		})
+		return
+	}
 
 	c.JSON(http.StatusCreated, gin.H{
-		"message":       "Admin registration completed successfully",
-		"admin_user_id": "generated-uuid",
-		"session_token": "generated-token",
+		"success": true,
+		"message": "Admin registration completed successfully",
+		"data": gin.H{
+			"admin_id":   admin.ID,
+			"email":      admin.Email,
+			"full_name":  admin.FullName,
+			"role":       admin.RoleName,
+			"token":      token,
+			"expires_at": time.Now().Add(24 * time.Hour),
+			"created_at": admin.CreatedAt,
+		},
 	})
 }
 
@@ -161,31 +452,53 @@ type AdminLoginResponse struct {
 func (h *AdminManagementHandler) AdminLogin(c *gin.Context) {
 	var req AdminLoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "validation_error",
+			"details": err.Error(),
+		})
 		return
 	}
 
-	// TODO: Implement actual login:
-	// 1. Get user by email
-	// 2. Verify password hash (using bcrypt)
-	// 3. Check if user is admin and status is ACTIVE
-	// 4. Generate session token (JWT or random)
-	// 5. Create admin_sessions record
-	// 6. Log admin login in activity log
-	// 7. Update last_login_at
+	// Get admin by email
+	admin, err := h.adminRepo.GetAdminByEmail(req.Email)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "invalid email or password",
+		})
+		return
+	}
 
-	sessionToken := generateSessionToken()
+	// Verify password
+	if err := auth.VerifyPassword(admin.PasswordHash, req.Password); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "invalid email or password",
+		})
+		return
+	}
+
+	// Update last login timestamp (non-critical, don't fail on error)
+	_ = h.adminRepo.UpdateLastLogin(admin.ID)
+
+	// Generate JWT token
+	token, err := auth.GenerateAdminToken(admin.ID, admin.Email, admin.RoleName, admin.Permissions)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to generate token",
+		})
+		return
+	}
+
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	c.JSON(http.StatusOK, AdminLoginResponse{
-		SessionToken: sessionToken,
-		AdminUserID:  "admin-user-id",
-		UserID:       "user-id",
-		Email:        req.Email,
-		FullName:     "Admin Full Name",
-		Role:         "ROLE_NAME",
-		Permissions:  []string{},
-		IsSuperAdmin: false,
+		SessionToken: token,
+		AdminUserID:  admin.ID,
+		UserID:       admin.UserID,
+		Email:        admin.Email,
+		FullName:     admin.FullName,
+		Role:         admin.RoleName,
+		Permissions:  admin.Permissions,
+		IsSuperAdmin: admin.RoleName == "SUPER_ADMIN",
 		ExpiresAt:    expiresAt,
 	})
 }
@@ -265,14 +578,34 @@ func (h *AdminManagementHandler) GoogleAuthCallback(c *gin.Context) {
 
 // ListAdmins retrieves all admin users (requires SUPER_ADMIN or admin.manage_admins permission)
 func (h *AdminManagementHandler) ListAdmins(c *gin.Context) {
-	// TODO: Implement:
-	// 1. Verify permission
-	// 2. Query admin_users with related user and role data
-	// 3. Return list with pagination
+	admins, err := h.adminRepo.GetAllAdmins()
+	if err != nil {
+		log.Printf("❌ Failed to get admins: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to retrieve admins",
+		})
+		return
+	}
+
+	// Transform for response
+	adminList := make([]gin.H, 0)
+	for _, admin := range admins {
+		adminList = append(adminList, gin.H{
+			"id":             admin.ID,
+			"email":          admin.Email,
+			"full_name":      admin.FullName,
+			"role":           admin.RoleName,
+			"is_super_admin": admin.RoleName == "SUPER_ADMIN",
+			"status":         admin.Status,
+			"last_login_at":  admin.LastLoginAt,
+			"created_at":     admin.CreatedAt,
+		})
+	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"admins": []map[string]interface{}{},
-		"total":  0,
+		"success": true,
+		"data":    adminList,
+		"total":   len(adminList),
 	})
 }
 
@@ -312,17 +645,47 @@ func (h *AdminManagementHandler) UpdateAdminRole(c *gin.Context) {
 		return
 	}
 
-	// TODO: Implement:
-	// 1. Verify permission
-	// 2. Cannot change super admin role
-	// 3. Update admin_users role_id
-	// 4. Log activity
-	// 5. Return success
+	// Get current user from context
+	currentUserID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
+		return
+	}
+
+	// Get the admin to be updated
+	admin, err := h.adminRepo.GetAdminByID(adminID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "admin not found"})
+		return
+	}
+
+	// Check if trying to modify a super admin
+	if admin.RoleName == "SUPER_ADMIN" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "cannot change role of super admin"})
+		return
+	}
+
+	// Get the new role to verify it exists
+	role, err := h.adminRepo.GetRoleByID(req.RoleID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid role"})
+		return
+	}
+
+	// Update the admin's role
+	if err := h.adminRepo.UpdateAdminRole(adminID, req.RoleID); err != nil {
+		log.Printf("❌ Failed to update admin role: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update admin role"})
+		return
+	}
+
+	log.Printf("✓ Admin %s role updated to %s by %v", adminID, role.Name, currentUserID)
 
 	c.JSON(http.StatusOK, gin.H{
+		"success":  true,
 		"message":  "Admin role updated successfully",
 		"admin_id": adminID,
-		"new_role": req.RoleID,
+		"new_role": role.Name,
 	})
 }
 
@@ -340,15 +703,37 @@ func (h *AdminManagementHandler) DeactivateAdmin(c *gin.Context) {
 		return
 	}
 
-	// TODO: Implement:
-	// 1. Verify permission
-	// 2. Cannot deactivate super admin
-	// 3. Set status to DEACTIVATED
-	// 4. Invalidate all sessions for this admin
-	// 5. Log activity
-	// 6. Return success
+	// Get current user from context
+	currentUserID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
+		return
+	}
+
+	// Get the admin to be deactivated
+	admin, err := h.adminRepo.GetAdminByID(adminID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "admin not found"})
+		return
+	}
+
+	// Check if trying to deactivate a super admin
+	if admin.RoleName == "SUPER_ADMIN" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "cannot deactivate super admin"})
+		return
+	}
+
+	// Deactivate the admin
+	if err := h.adminRepo.DeactivateAdmin(adminID); err != nil {
+		log.Printf("❌ Failed to deactivate admin: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to deactivate admin"})
+		return
+	}
+
+	log.Printf("✓ Admin %s deactivated by %v. Reason: %s", adminID, currentUserID, req.Reason)
 
 	c.JSON(http.StatusOK, gin.H{
+		"success":  true,
 		"message":  "Admin deactivated successfully",
 		"admin_id": adminID,
 		"reason":   req.Reason,

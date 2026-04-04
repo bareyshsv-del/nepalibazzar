@@ -199,7 +199,7 @@
 
 ```bash
 # Set up environment
-export PROJECT_ID="nepalibazzar-yorleek-prod"
+export PROJECT_ID="nepalibazzar-yorleek"
 export REGION="asia-south1"
 gcloud config set project $PROJECT_ID
 

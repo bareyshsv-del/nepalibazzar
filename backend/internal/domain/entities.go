@@ -141,6 +141,12 @@ type Product struct {
 	ThumbnailURL         *string
 	Media                []ProductMedia
 	QuantityAvailable    int
+	SoldQuantity         int                // Quantity sold
+	MinimumOrderQty      int            // Minimum quantity per order
+	ShippingWeightKg     float64        // Weight in kilograms
+	DiscountPercentage   *float64       // Discount percentage (0-100)
+	DiscountStartDate    *time.Time     // Discount period start
+	DiscountEndDate      *time.Time     // Discount period end
 	IsLimitedEdition     bool
 	CustomizationOptions []CustomizationOption
 	OptionGroups         []OptionGroup // Selection options like Size, Color, etc.
@@ -164,10 +170,10 @@ const (
 )
 
 type ProductMedia struct {
-	Type    string // "photo" or "video"
-	URL     string
-	Order   int
-	Caption *string
+	Type    string `json:"type"`    // "photo" or "video"
+	URL     string `json:"url"`
+	Order   int    `json:"order"`
+	Caption *string `json:"caption"`
 }
 
 type CustomizationOption struct {
@@ -178,8 +184,12 @@ type CustomizationOption struct {
 
 // OptionGroup represents a selection option for products (e.g., Size, Color, Length)
 type OptionGroup struct {
-	Name   string   `json:"name"`   // e.g., "Size", "Color", "Length"
-	Values []string `json:"values"` // e.g., ["S", "M", "L"], ["Red", "Blue", "Green"]
+	Name           string             `json:"name"`                       // e.g., "Size", "Color", "Material"
+	Type           string             `json:"type"`                       // "simple", "priced", or "modifier"
+	SimpleValues   []string           `json:"simple_values,omitempty"`    // For simple options like colors
+	PricedValues   map[string]float64 `json:"priced_values,omitempty"`   // For priced options like sizes
+	ModifierType   string             `json:"modifier_type,omitempty"`    // "amount" or "percentage" (for modifier type)
+	ModifierValues map[string]float64 `json:"modifier_values,omitempty"` // e.g., {"Gold": 50, "Silver": 25}
 }
 
 // ProductRepository interface
@@ -664,3 +674,37 @@ type CompanyRepository interface {
 	UpdateCompany(company *Company) error
 	DeleteCompany(id string) error
 }
+
+// ======================== ORDER ENTITIES ========================
+
+// OrderItem represents a single item in an order
+type OrderItem struct {
+	ProductID    string
+	ProductName  string
+	Quantity     int
+	PricePerUnit float64
+	VendorID     *string
+}
+
+// ShippingStatus enum
+type ShippingStatus string
+
+const (
+	ShippingStatusPending     ShippingStatus = "PENDING"
+	ShippingStatusShipped     ShippingStatus = "SHIPPED"
+	ShippingStatusDelivered   ShippingStatus = "DELIVERED"
+	ShippingStatusUndelivered ShippingStatus = "UNDELIVERED"
+)
+
+// ShippingInfo represents shipping and delivery information
+type ShippingInfo struct {
+	TrackingNumber        *string
+	Carrier               string // DHL, FedEx, Local Courier, etc.
+	Status                ShippingStatus
+	ShippedDate           time.Time
+	EstimatedDeliveryDate *time.Time
+	ActualDeliveryDate    *time.Time
+	ShippingAddress       string
+	DeliveryAttempts      *string
+}
+

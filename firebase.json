@@ -1,8 +1,11 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": [
     {
       "target": "admin-app",
-      "public": "frontend/admin_app/build/web",
+      "public": "frontend/admin_react/dist",
       "rewrites": [
         {
           "source": "**",
@@ -10,6 +13,15 @@
         }
       ],
       "headers": [
+        {
+          "source": "**/*.{js,css}",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "max-age=31536000"
+            }
+          ]
+        },
         {
           "source": "**",
           "headers": [

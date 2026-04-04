@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Admin users collection
+    match /admin_users/{userId} {
+      allow read, write: if isAuthenticated() && isAdmin(resource.data);
+    }
+    
+    // Categories collection
+    match /categories/{categoryId} {
+      // Public read access for categories
+      allow read: if true;
+      // Only admins can write
+      allow write: if isAuthenticated() && isAdmin(resource.data);
+    }
+    
+    // Products collection
+    match /products/{productId} {
+      // Public read access for products
+      allow read: if true;
+      // Only admins and vendors can write
+      allow write: if isAuthenticated() && (isAdmin(resource.data) || isVendor(resource.data));
+    }
+    
+    // Orders collection
+    match /orders/{orderId} {
+      // Users can read their own orders
+      allow read: if isAuthenticated() && 
+        (resource.data.userId == request.auth.uid || isAdmin(resource.data));
+      // Users can create orders, admins can update
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && isAdmin(resource.data);
+    }
+    
+    // Vendors collection
+    match /vendors/{vendorId} {
+      // Public read access for vendor info
+      allow read: if true;
+      // Only admins can manage vendors
+      allow write: if isAuthenticated() && isAdmin(resource.data);
+    }
+    
+    // Settings collection (admin only)
+    match /settings/{settingId} {
+      allow read, write: if isAuthenticated() && isAdmin(resource.data);
+    }
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin(data) {
+      return isAuthenticated() && 
+        request.auth.token.email != null &&
+        exists(/databases/$(database)/documents/admin_users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    function isVendor(data) {
+      return isAuthenticated() && 
+        request.auth.token.email != null &&
+        exists(/databases/$(database)/documents/vendors/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/vendors/$(request.auth.uid)).data.status == 'active';
+    }
+  }
+}

@@ -75,7 +75,7 @@ const String apiBaseUrl = 'http://localhost:8080/v1';  // For local dev
 ### 2.1 GCP Project Setup
 
 ```bash
-export PROJECT_ID="nepalibazzar-yorleek-prod"
+export PROJECT_ID="nepalibazzar-yorleek"
 export REGION="asia-south1"  # or us-central1
 
 # Create and configure GCP project

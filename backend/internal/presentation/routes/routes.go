@@ -5,13 +5,16 @@ import (
 	"strings"
 
 	"nepalibazzar-yorleek/internal/application"
+	"nepalibazzar-yorleek/internal/infrastructure/auth"
+	"nepalibazzar-yorleek/internal/infrastructure/database"
 	"nepalibazzar-yorleek/internal/infrastructure/repository"
 	"nepalibazzar-yorleek/internal/presentation/handlers"
+	"nepalibazzar-yorleek/internal/storage"
 
 	"github.com/gin-gonic/gin"
 )
 
-// AuthMiddleware validates admin session token from Authorization header
+// AuthMiddleware validates admin JWT token from Authorization header
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Allow CORS preflight requests to pass through
@@ -40,8 +43,8 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		sessionToken := parts[1]
-		if sessionToken == "" {
+		tokenString := parts[1]
+		if tokenString == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid or expired session token",
 				"code":  "INVALID_SESSION",
@@ -50,10 +53,22 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		c.Set("admin_user_id", "admin-user-id-from-token")
-		c.Set("admin_email", "admin@example.com")
-		c.Set("admin_permissions", []string{})
-		c.Set("session_token", sessionToken)
+		// Verify JWT token
+		claims, err := auth.VerifyAdminToken(tokenString)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "Invalid or expired token",
+				"code":  "INVALID_TOKEN",
+			})
+			c.Abort()
+			return
+		}
+
+		// Set context values from token claims
+		c.Set("admin_user_id", claims.AdminID)
+		c.Set("admin_email", claims.Email)
+		c.Set("admin_role", claims.Role)
+		c.Set("admin_permissions", claims.Permissions)
 
 		c.Next()
 	}
@@ -61,11 +76,12 @@ func AuthMiddleware() gin.HandlerFunc {
 
 // RegisterRoutes sets up all API routes with SOLID principles
 // Following clean architecture: Domain → Application → Infrastructure → Presentation
-func RegisterRoutes(router *gin.Engine, productRepo *repository.InMemoryProductRepository, companyRepo *repository.InMemoryCompanyRepository, categoryRepo *repository.InMemoryCategoryRepository) {
+func RegisterRoutes(router *gin.Engine, productRepo *repository.InMemoryProductRepository, companyRepo *repository.InMemoryCompanyRepository, categoryRepo *repository.InMemoryCategoryRepository, gcsClient *storage.GCSClient) {
 	// ============================================
 	// DEPENDENCY INJECTION: REPOSITORIES (Data Access Layer)
 	// ============================================
 	craftsmanRepo := repository.NewInMemoryCraftsmanRepository()
+	orderRepo := repository.NewInMemoryOrderRepository()
 
 	// ============================================
 	// DEPENDENCY INJECTION: SERVICES (Business Logic Layer)
@@ -81,6 +97,18 @@ func RegisterRoutes(router *gin.Engine, productRepo *repository.InMemoryProductR
 	craftsmanHandler := handlers.NewAdminCraftsmanHandler(craftsmanRepo)
 	companyHandler := handlers.NewAdminCompanyHandler(companyRepo)
 	productHandler := handlers.NewAdminProductHandler(productRepo)
+	orderHandler := handlers.NewAdminOrderHandler(orderRepo)
+	sellerHandler := handlers.NewAdminSellerHandler(database.DB)
+
+	// Set GCS client if available
+	if gcsClient != nil {
+		productHandler.SetGCSClient(gcsClient)
+	}
+
+	// Set database for seller lookups in grid endpoint
+	if database.DB != nil {
+		productHandler.SetDB(database.DB)
+	}
 
 	// ============================================
 	// PUBLIC ROUTES (NO AUTHENTICATION REQUIRED)
@@ -123,15 +151,26 @@ func RegisterRoutes(router *gin.Engine, productRepo *repository.InMemoryProductR
 		// ============================================
 		admin.POST("/products", productHandler.CreateProduct)
 		admin.GET("/products", productHandler.ListProducts)
+		admin.GET("/products/grid", productHandler.ListProductsGrid) // Lightweight grid endpoint
 		admin.POST("/products/:id/upload", productHandler.UploadProductImage)
+		admin.POST("/products/:id/upload-image-gcs", productHandler.UploadProductImageGCS)
 		admin.GET("/products/:id", productHandler.GetProduct)
 		admin.PUT("/products/:id", productHandler.UpdateProduct)
 		admin.DELETE("/products/:id", productHandler.DeleteProduct)
 
 		// ============================================
+		// SELLER MANAGEMENT
+		// ============================================
+		admin.GET("/sellers", sellerHandler.ListSellers)
+
+		// ============================================
 		// ADMIN MANAGEMENT
 		// ============================================
 		admin.POST("/admins/invite", adminHandler.InviteAdmin)
+		admin.POST("/invitations/send", adminHandler.SendAdminInvitation)
+		admin.GET("/invitations/pending", adminHandler.GetPendingInvitations)
+		admin.POST("/invitations/:id/resend", adminHandler.ResendAdminInvitation)
+		admin.DELETE("/invitations/:id", adminHandler.CancelAdminInvitation)
 		admin.GET("/admins", adminHandler.ListAdmins)
 		admin.GET("/admins/:id", adminHandler.GetAdminDetails)
 		admin.PUT("/admins/:id/role", adminHandler.UpdateAdminRole)
@@ -175,6 +214,16 @@ func RegisterRoutes(router *gin.Engine, productRepo *repository.InMemoryProductR
 		admin.GET("/companies/:id", companyHandler.GetCompany)
 		admin.PUT("/companies/:id", companyHandler.UpdateCompany)
 		admin.DELETE("/companies/:id", companyHandler.DeactivateCompany)
+
+		// ============================================
+		// ORDER MANAGEMENT
+		// ============================================
+		admin.POST("/orders", orderHandler.CreateOrder)
+		admin.GET("/orders", orderHandler.ListOrders)
+		admin.GET("/orders/:id", orderHandler.GetOrder)
+		admin.PUT("/orders/:id", orderHandler.UpdateOrder)
+		admin.PATCH("/orders/:id/status", orderHandler.UpdateOrderStatus)
+		admin.DELETE("/orders/:id", orderHandler.DeleteOrder)
 	}
 
 	// Keep references to unused repos to suppress compiler warnings during this phase

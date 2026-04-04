@@ -11,7 +11,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Configuration
-PROJECT_ID="${PROJECT_ID:-nepalibazzar-yorleek-prod}"
+PROJECT_ID="${PROJECT_ID:-nepalibazzar-yorleek}"
 REGION="${REGION:-asia-south1}"
 ENVIRONMENT="${ENVIRONMENT:-production}"
 

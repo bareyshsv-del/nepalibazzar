@@ -9,6 +9,7 @@ CREATE TABLE admin_roles (
   description TEXT,
   permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
   is_system_role BOOLEAN DEFAULT FALSE,
+  is_editable BOOLEAN DEFAULT TRUE,
   is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -24,7 +25,7 @@ CREATE TABLE admin_users (
   role_id UUID NOT NULL REFERENCES admin_roles(id),
   is_super_admin BOOLEAN DEFAULT FALSE,
   is_active BOOLEAN DEFAULT TRUE,
-  invited_by_admin_id UUID REFERENCES admin_users(id) SET NULL,
+  invited_by_admin_id UUID REFERENCES admin_users(id) ON DELETE SET NULL,
   invited_at TIMESTAMP,
   status VARCHAR(50) DEFAULT 'ACTIVE' CHECK (status IN ('PENDING_REGISTRATION', 'ACTIVE', 'SUSPENDED', 'DEACTIVATED')),
   last_login_at TIMESTAMP,
@@ -54,7 +55,7 @@ CREATE TABLE admin_invitations (
   status VARCHAR(50) DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'EXPIRED', 'CANCELLED')),
   expires_at TIMESTAMP NOT NULL,
   accepted_at TIMESTAMP,
-  accepted_by_admin_user_id UUID REFERENCES admin_users(id) SET NULL,
+  accepted_by_admin_user_id UUID REFERENCES admin_users(id) ON DELETE SET NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

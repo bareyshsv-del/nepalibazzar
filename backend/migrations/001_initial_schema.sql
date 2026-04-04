@@ -108,7 +108,6 @@ CREATE INDEX idx_products_seller_id ON products(seller_id);
 CREATE INDEX idx_products_status ON products(status);
 CREATE INDEX idx_products_category ON products(primary_category_id);
 CREATE INDEX idx_products_featured ON products(is_featured);
-CREATE FULLTEXT INDEX ft_products_search ON products(title, description);
 
 -- Custom Requests table (Reverse Bidding)
 CREATE TABLE custom_requests (
@@ -174,8 +173,8 @@ CREATE TABLE orders (
   buyer_id UUID NOT NULL REFERENCES users(id),
   seller_id UUID NOT NULL REFERENCES sellers(id),
   source_type VARCHAR(50) NOT NULL CHECK (source_type IN ('DIRECT_PURCHASE', 'CUSTOM_REQUEST')),
-  source_product_id UUID REFERENCES products(id) SET NULL,
-  source_bid_id UUID REFERENCES bids(id) SET NULL,
+  source_product_id UUID REFERENCES products(id) ON DELETE SET NULL,
+  source_bid_id UUID REFERENCES bids(id) ON DELETE SET NULL,
   title VARCHAR(500) NOT NULL,
   description TEXT,
   subtotal_npl DECIMAL(15,2) NOT NULL,
@@ -215,7 +214,7 @@ CREATE TABLE escrow_accounts (
   held_since TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   released_at TIMESTAMP,
   refunded_at TIMESTAMP,
-  released_by_admin_id UUID REFERENCES users(id) SET NULL,
+  released_by_admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
   admin_notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -230,8 +229,8 @@ CREATE TABLE payout_ledger (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   seller_id UUID NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
   transaction_type VARCHAR(50) NOT NULL,
-  order_id UUID REFERENCES orders(id) SET NULL,
-  escrow_id UUID REFERENCES escrow_accounts(id) SET NULL,
+  order_id UUID REFERENCES orders(id) ON DELETE SET NULL,
+  escrow_id UUID REFERENCES escrow_accounts(id) ON DELETE SET NULL,
   amount_npl DECIMAL(15,2) NOT NULL,
   currency VARCHAR(10) DEFAULT 'NPL',
   status VARCHAR(50) DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'CONFIRMED', 'PAID_OUT', 'FAILED')),
@@ -252,11 +251,11 @@ CREATE TABLE admin_actions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   admin_user_id UUID NOT NULL REFERENCES users(id),
   action_type VARCHAR(100) NOT NULL,
-  seller_id UUID REFERENCES sellers(id) SET NULL,
-  user_id UUID REFERENCES users(id) SET NULL,
-  order_id UUID REFERENCES orders(id) SET NULL,
-  custom_request_id UUID REFERENCES custom_requests(id) SET NULL,
-  bid_id UUID REFERENCES bids(id) SET NULL,
+  seller_id UUID REFERENCES sellers(id) ON DELETE SET NULL,
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  order_id UUID REFERENCES orders(id) ON DELETE SET NULL,
+  custom_request_id UUID REFERENCES custom_requests(id) ON DELETE SET NULL,
+  bid_id UUID REFERENCES bids(id) ON DELETE SET NULL,
   document_id UUID,
   before_state JSONB,
   after_state JSONB,
@@ -293,7 +292,7 @@ CREATE TABLE curated_seller_profiles (
   seller_submitted_content JSONB,
   created_by_admin_id UUID NOT NULL REFERENCES users(id),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_by_admin_id UUID REFERENCES users(id) SET NULL,
+  updated_by_admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -308,7 +307,7 @@ CREATE TABLE seller_onboarding_documents (
   storage_url VARCHAR(500) NOT NULL,
   status VARCHAR(50) DEFAULT 'SUBMITTED',
   admin_notes TEXT,
-  verified_by_admin_id UUID REFERENCES users(id) SET NULL,
+  verified_by_admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
   verified_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -349,7 +348,7 @@ CREATE TABLE disputes (
   status VARCHAR(50) DEFAULT 'OPEN',
   resolution_type VARCHAR(50) DEFAULT 'REFUND',
   admin_notes TEXT,
-  resolved_by_admin_id UUID REFERENCES users(id) SET NULL,
+  resolved_by_admin_id UUID REFERENCES users(id) ON DELETE SET NULL,
   resolved_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

@@ -17,9 +17,10 @@ CREATE TABLE categories (
   icon_name VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT no_circular_reference CHECK (parent_category_id != id),
-  CONSTRAINT unique_name_per_parent UNIQUE NULLS NOT DISTINCT (parent_category_id, LOWER(name))
+  CONSTRAINT no_circular_reference CHECK (parent_category_id != id)
 );
+
+CREATE UNIQUE INDEX idx_categories_name_per_parent ON categories(COALESCE(parent_category_id::text, 'NULL'), LOWER(name));
 
 CREATE INDEX idx_categories_parent ON categories(parent_category_id);
 CREATE INDEX idx_categories_is_active ON categories(is_active);
